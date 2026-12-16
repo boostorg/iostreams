@@ -15,6 +15,7 @@
 #include <locale>
 #include <string>
 #include <boost/config.hpp>  // BOOST_DEDUCED_TYPENAME.
+#include <boost/iostreams/chain.hpp>
 #include <boost/iostreams/code_converter.hpp>
 #include <boost/iostreams/copy.hpp>
 #include <boost/iostreams/detail/add_facet.hpp>
@@ -429,51 +430,57 @@ void code_converter_close_failure_test()
     }
 }
 
-/* Defer pending further testing
-void close_test()  
+void code_converter_source_close_test()
+{
+    typedef utf8_codecvt_facet<wchar_t, char> codecvt_type;
+    operation_sequence seq;
+    closable_device<input> source(seq.new_operation(1));
+    code_converter<closable_device<input>, codecvt_type> converter(source);
+    BOOST_CHECK_NO_THROW(converter.close());
+    BOOST_CHECK(!converter.is_open());
+    BOOST_CHECK_NO_THROW(converter.close());
+    BOOST_CHECK_OPERATION_SEQUENCE(seq);
+}
+
+void code_converter_chain_close_test()
 {
     typedef utf8_codecvt_facet<wchar_t, char> codecvt_type;
 
-    // Test code converter based on a source
+    // Keep a copy alive so destruction cannot mask a missed close in reset().
     {
-        operation_sequence  seq;
-        io::wchain<input>   ch;
-        ch.push(
-            code_converter<closable_device<input>, codecvt_type>(
-                seq.new_operation(1)
-            )
-        );
+        operation_sequence seq;
+        closable_device<input> source(seq.new_operation(1));
+        code_converter<closable_device<input>, codecvt_type> converter(source);
+        io::wchain<input> ch;
+        ch.push(converter);
         BOOST_CHECK_NO_THROW(ch.reset());
         BOOST_CHECK_OPERATION_SEQUENCE(seq);
+        BOOST_CHECK(!converter.is_open());
     }
 
-    // Test code converter based on a sink
     {
-        operation_sequence   seq;
-        io::wchain<output>    ch;
-        ch.push(
-            code_converter<closable_device<output>, codecvt_type>(
-                seq.new_operation(1)
-            )
-        );
+        operation_sequence seq;
+        closable_device<output> sink(seq.new_operation(1));
+        code_converter<closable_device<output>, codecvt_type> converter(sink);
+        io::wchain<output> ch;
+        ch.push(converter);
         BOOST_CHECK_NO_THROW(ch.reset());
         BOOST_CHECK_OPERATION_SEQUENCE(seq);
+        BOOST_CHECK(!converter.is_open());
     }
 
-    // Test code converter based on a bidirectional device
     {
-        operation_sequence         seq;
-        io::wchain<bidirectional>  ch;
-        ch.push(
-            code_converter<closable_device<bidirectional>, codecvt_type>(
-                seq.new_operation(1), 
-                seq.new_operation(2)
-            )
-        );
+        operation_sequence seq;
+        typedef closable_device<bidirectional> device_type;
+        device_type dev(seq.new_operation(1), seq.new_operation(2));
+        code_converter<device_type, codecvt_type> converter(dev);
+        io::wchain<bidirectional> ch;
+        ch.push(converter);
         BOOST_CHECK_NO_THROW(ch.reset());
         BOOST_CHECK_OPERATION_SEQUENCE(seq);
+        BOOST_CHECK(!converter.is_open());
     }
-}*/
+}
 
 test_suite* init_unit_test_suite(int, char* [])
 {
@@ -483,6 +490,7 @@ test_suite* init_unit_test_suite(int, char* [])
     test->add(BOOST_TEST_CASE(&code_converter_close_input_test));
     test->add(BOOST_TEST_CASE(&code_converter_reentrant_close_test));
     test->add(BOOST_TEST_CASE(&code_converter_close_failure_test));
-    //test->add(BOOST_TEST_CASE(&close_test));
+    test->add(BOOST_TEST_CASE(&code_converter_source_close_test));
+    test->add(BOOST_TEST_CASE(&code_converter_chain_close_test));
     return test;
 }
