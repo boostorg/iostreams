@@ -144,7 +144,7 @@ struct code_converter_impl {
     typedef is_convertible<device_category, two_sequence>   is_double;
     typedef conversion_buffer<Codecvt, Alloc>               buffer_type;
 
-    code_converter_impl() : cvt_(), flags_(0) { }
+    code_converter_impl() : cvt_(), state_(device_state::closed) { }
 
     ~code_converter_impl()
     { 
@@ -156,7 +156,7 @@ struct code_converter_impl {
     template <class T>
     void open(const T& dev, std::streamsize buffer_size)
     {
-        if (flags_ & f_open)
+        if (is_open())
             boost::throw_exception(BOOST_IOSTREAMS_FAILURE("already open"));
         if (buffer_size == -1)
             buffer_size = default_filter_buffer_size;
@@ -171,7 +171,7 @@ struct code_converter_impl {
             buf_.second().set(0, 0);
         }
         dev_.reset(concept_adapter<device_type>(dev));
-        flags_ = f_open;
+        state_ = device_state::open;
     }
 
     void close(BOOST_IOS::openmode which)
@@ -192,39 +192,35 @@ struct code_converter_impl {
 private:
     void close_input()
     {
-        if (!is_open() || (flags_ & (f_input_closed | f_output_closed)) != 0)
+        if (state_ != device_state::open)
             return;
 
-        flags_ |= f_input_closed;
+        state_ = device_state::input_closed;
         iostreams::close(dev(), BOOST_IOS::in);
     }
 
     void close_output()
     {
-        if (!is_open() || (flags_ & f_output_closed) != 0)
+        if (state_ == device_state::closed || state_ == device_state::closing_output)
             return;
 
-        flags_ |= f_output_closed;
+        state_ = device_state::closing_output;
         detail::execute_all(
             detail::flush_buffer(buf_.second(), dev(), can_write::value),
             detail::call_close(dev(), BOOST_IOS::out),
             detail::call_reset(dev_),
             detail::call_reset(buf_.first()),
             detail::call_reset(buf_.second()),
-            detail::clear_flags(flags_)
+            [this] { state_ = device_state::closed; }
         );
     }
 
 public:
-    bool is_open() const { return (flags_ & f_open) != 0;}
+    bool is_open() const { return state_ != device_state::closed; }
 
     device_type& dev() { return **dev_; }
 
-    enum flag_type {
-        f_open             = 1,
-        f_input_closed     = f_open << 1,
-        f_output_closed    = f_input_closed << 1
-    };
+    enum class device_state { closed, open, input_closed, closing_output };
 
     codecvt_holder<Codecvt>  cvt_;
     storage_type             dev_;
@@ -232,7 +228,7 @@ public:
         buffer_type,
         is_double
     >                        buf_;
-    int                      flags_;
+    device_state             state_;
 };
 
 } // End namespace detail.
