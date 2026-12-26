@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <string>
+#include <type_traits>
 #include <boost/iostreams/copy.hpp>
 #include <boost/iostreams/device/array.hpp>
 #include <boost/iostreams/device/back_inserter.hpp>
@@ -30,6 +31,9 @@ using namespace boost::iostreams;
 using namespace boost::iostreams::test;
 namespace io = boost::iostreams;
 using boost::unit_test::test_suite;
+
+static_assert(std::is_same<decltype(zstd_error(0).error()), std::size_t>::value,
+              "zstd_error::error() must preserve the Zstd error code type");
 
 template<class T> struct basic_test_alloc: std::allocator<T>
 {
