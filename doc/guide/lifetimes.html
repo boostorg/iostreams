@@ -30,7 +30,15 @@
 <HR STYLE="margin-top:1em">
 
 <P>
-[To be supplied in the next release]
+    A <A HREF="../classes/chain.html">chain</A> normally stores a copy of each Filter or Device added with <A HREF="../classes/chain.html#policy_push"><CODE>push</CODE></A>. The copy does not necessarily own any objects that the original component refers to. For example, an <A HREF="../classes/array.html"><CODE>array_source</CODE></A> does not own its character sequence, and a <A HREF="../classes/back_inserter.html"><CODE>back_insert_device</CODE></A> does not own its container.
+</P>
+
+<P>
+    Components added using a <CODE>boost::ref</CODE> wrapper, and standard streams and stream buffers passed by reference, are not copied. Keep the referenced components and any external storage they use valid for as long as they are used by the chain, including closing. Copying a chain does not copy its components; the copies refer to the same sequence of components.
+</P>
+
+<P>
+    By default, a complete <A HREF="../classes/filtering_stream.html"><CODE>filtering_stream</CODE></A> or <A HREF="../classes/filtering_streambuf.html"><CODE>filtering_streambuf</CODE></A> closes its chain when destroyed. Declare referenced objects before the filtering stream or stream buffer so the latter is destroyed first. If a referenced object must be released earlier, call <CODE>reset()</CODE> to close the complete chain and remove its components before releasing it.
 </P>
 
 <!-- Begin Footer -->
