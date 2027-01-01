@@ -12,10 +12,30 @@
 # pragma once
 #endif
 
+#include <string>
 #include <boost/iostreams/detail/ios.hpp> // streamsize.
 #include <boost/iostreams/categories.hpp>
 
 namespace boost { namespace iostreams {
+
+namespace detail {
+
+template<typename Container>
+void append( Container& cnt, const typename Container::value_type* s,
+             std::streamsize n )
+{ cnt.insert(cnt.end(), s, s + n); }
+
+// Some versions of GCC report false -Wrestrict warnings for string::insert.
+template<typename Ch, typename Tr, typename Alloc>
+void append( std::basic_string<Ch, Tr, Alloc>& str,
+             const typename std::basic_string<Ch, Tr, Alloc>::value_type* s,
+             std::streamsize n )
+{
+    typedef typename std::basic_string<Ch, Tr, Alloc>::size_type size_type;
+    str.append(s, static_cast<size_type>(n));
+}
+
+} // End namespace detail.
 
 template<typename Container>
 class back_insert_device {
@@ -25,7 +45,7 @@ public:
     back_insert_device(Container& cnt) : container(&cnt) { }
     std::streamsize write(const char_type* s, std::streamsize n)
     { 
-        container->insert(container->end(), s, s + n); 
+        detail::append(*container, s, n);
         return n;
     }
 protected:
