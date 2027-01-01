@@ -184,22 +184,39 @@ struct code_converter_impl {
 
     void close(BOOST_IOS::openmode which)
     {
-        if (which == BOOST_IOS::in && (flags_ & f_input_closed) == 0) {
-            flags_ |= f_input_closed;
-            iostreams::close(dev(), BOOST_IOS::in);
-        }
-        if (which == BOOST_IOS::out && (flags_ & f_output_closed) == 0) {
-            flags_ |= f_output_closed;
-            detail::execute_all(
-                detail::flush_buffer(buf_.second(), dev(), can_write::value),
-                detail::call_close(dev(), BOOST_IOS::out),
-                detail::call_reset(dev_),
-                detail::call_reset(buf_.first()),
-                detail::call_reset(buf_.second())
-            );
+        if (which == BOOST_IOS::in) {
+            close_input();
+        } else if (which == BOOST_IOS::out) {
+            close_output();
         }
     }
 
+private:
+    void close_input()
+    {
+        if ((flags_ & f_input_closed) != 0)
+            return;
+
+        flags_ |= f_input_closed;
+        iostreams::close(dev(), BOOST_IOS::in);
+    }
+
+    void close_output()
+    {
+        if ((flags_ & f_output_closed) != 0)
+            return;
+
+        flags_ |= f_output_closed;
+        detail::execute_all(
+            detail::flush_buffer(buf_.second(), dev(), can_write::value),
+            detail::call_close(dev(), BOOST_IOS::out),
+            detail::call_reset(dev_),
+            detail::call_reset(buf_.first()),
+            detail::call_reset(buf_.second())
+        );
+    }
+
+public:
     bool is_open() const { return (flags_ & f_open) != 0;}
 
     device_type& dev() { return **dev_; }
