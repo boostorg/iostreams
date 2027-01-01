@@ -35,10 +35,6 @@ template<class T> struct basic_test_alloc: std::allocator<T>
     {
     }
 
-    basic_test_alloc( basic_test_alloc const& /*other*/ )
-    {
-    }
-
     template<class U>
     basic_test_alloc( basic_test_alloc<U> const & /*other*/ )
     {
