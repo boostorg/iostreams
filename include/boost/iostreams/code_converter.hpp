@@ -144,19 +144,19 @@ struct code_converter_impl {
     typedef is_convertible<device_category, two_sequence>   is_double;
     typedef conversion_buffer<Codecvt, Alloc>               buffer_type;
 
-    code_converter_impl() : cvt_(), flags_(0) { }
+    code_converter_impl() : cvt_(), state_(device_state::closed) { }
 
     ~code_converter_impl()
     { 
         try { 
-            if (flags_ & f_open) close(); 
+            close(BOOST_IOS::in | BOOST_IOS::out);
         } catch (...) { /* */ } 
     }
 
     template <class T>
     void open(const T& dev, std::streamsize buffer_size)
     {
-        if (flags_ & f_open)
+        if (is_open())
             boost::throw_exception(BOOST_IOSTREAMS_FAILURE("already open"));
         if (buffer_size == -1)
             buffer_size = default_filter_buffer_size;
@@ -171,52 +171,64 @@ struct code_converter_impl {
             buf_.second().set(0, 0);
         }
         dev_.reset(concept_adapter<device_type>(dev));
-        flags_ = f_open;
-    }
-
-    void close()
-    {
-        detail::execute_all(
-            detail::call_member_close(*this, BOOST_IOS::in),
-            detail::call_member_close(*this, BOOST_IOS::out)
-        );
+        state_ = device_state::open;
     }
 
     void close(BOOST_IOS::openmode which)
     {
-        if (which == BOOST_IOS::in && (flags_ & f_input_closed) == 0) {
-            flags_ |= f_input_closed;
-            iostreams::close(dev(), BOOST_IOS::in);
-        }
-        if (which == BOOST_IOS::out && (flags_ & f_output_closed) == 0) {
-            flags_ |= f_output_closed;
+        which &= (BOOST_IOS::in | BOOST_IOS::out);
+        if (which == (BOOST_IOS::in | BOOST_IOS::out)) {
             detail::execute_all(
-                detail::flush_buffer(buf_.second(), dev(), can_write::value),
-                detail::call_close(dev(), BOOST_IOS::out),
-                detail::call_reset(dev_),
-                detail::call_reset(buf_.first()),
-                detail::call_reset(buf_.second())
+                [this] { close_input(); },
+                [this] { close_output(); }
             );
+        } else if (which == BOOST_IOS::in) {
+            close_input();
+        } else if (which == BOOST_IOS::out) {
+            close_output();
         }
     }
 
-    bool is_open() const { return (flags_ & f_open) != 0;}
+private:
+    void close_input()
+    {
+        if (state_ != device_state::open)
+            return;
+
+        state_ = device_state::input_closed;
+        iostreams::close(dev(), BOOST_IOS::in);
+    }
+
+    void close_output()
+    {
+        if (state_ == device_state::closed || state_ == device_state::closing_output)
+            return;
+
+        state_ = device_state::closing_output;
+        detail::execute_all(
+            detail::flush_buffer(buf_.second(), dev(), can_write::value),
+            detail::call_close(dev(), BOOST_IOS::out),
+            detail::call_reset(dev_),
+            detail::call_reset(buf_.first()),
+            detail::call_reset(buf_.second()),
+            [this] { state_ = device_state::closed; }
+        );
+    }
+
+public:
+    bool is_open() const { return state_ != device_state::closed; }
 
     device_type& dev() { return **dev_; }
 
-    enum flag_type {
-        f_open             = 1,
-        f_input_closed     = f_open << 1,
-        f_output_closed    = f_input_closed << 1
-    };
+    enum class device_state { closed, open, input_closed, closing_output };
 
     codecvt_holder<Codecvt>  cvt_;
     storage_type             dev_;
     double_object<
-        buffer_type, 
+        buffer_type,
         is_double
     >                        buf_;
-    int                      flags_;
+    device_state             state_;
 };
 
 } // End namespace detail.
