@@ -149,7 +149,7 @@ struct code_converter_impl {
     ~code_converter_impl()
     { 
         try { 
-            if (flags_ & f_open) close(); 
+            close(BOOST_IOS::in | BOOST_IOS::out);
         } catch (...) { /* */ } 
     }
 
@@ -174,17 +174,15 @@ struct code_converter_impl {
         flags_ = f_open;
     }
 
-    void close()
-    {
-        detail::execute_all(
-            detail::call_member_close(*this, BOOST_IOS::in),
-            detail::call_member_close(*this, BOOST_IOS::out)
-        );
-    }
-
     void close(BOOST_IOS::openmode which)
     {
-        if (which == BOOST_IOS::in) {
+        which &= (BOOST_IOS::in | BOOST_IOS::out);
+        if (which == (BOOST_IOS::in | BOOST_IOS::out)) {
+            detail::execute_all(
+                [this] { close_input(); },
+                [this] { close_output(); }
+            );
+        } else if (which == BOOST_IOS::in) {
             close_input();
         } else if (which == BOOST_IOS::out) {
             close_output();
