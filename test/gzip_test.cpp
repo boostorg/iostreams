@@ -182,7 +182,7 @@ void header_test()
 
 void mtime_test()
 {
-    const boost::uint32_t timestamps[] = {
+    const boost::uintmax_t timestamps[] = {
         0, 0x4ef39c22, 0x7fffffff, 0x80000000u, 0x80000001u, 0xffffffffu
     };
     for (size_t i = 0; i < sizeof(timestamps) / sizeof(timestamps[0]); ++i) {
