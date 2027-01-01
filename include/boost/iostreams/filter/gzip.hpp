@@ -548,7 +548,7 @@ public:
                 else if(footer_.crc() != this->crc())
                     boost::throw_exception(gzip_error(gzip::bad_crc));
             } else {
-                BOOST_ASSERT(!"Bad state");
+                BOOST_ASSERT_MSG(false, "Bad state");
             }
         }
         state_ = s_start;
