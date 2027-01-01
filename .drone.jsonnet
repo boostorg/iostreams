@@ -13,14 +13,14 @@ local ubsan = { UBSAN: '1', UBSAN_OPTIONS: 'print_stacktrace=1' };
 local asan = { ASAN: '1' };
 
 // General Linux and macOS compiler coverage is provided by GitHub Actions.
-local linux_pipeline(name, image, environment, packages, sources = [ "ppa:ubuntu-toolchain-r/test" ]) =
+local linux_pipeline(name, image, environment, packages, sources = [ "ppa:ubuntu-toolchain-r/test" ], pull_requests = true) =
 local compression_packages = [ "zlib1g-dev", "libbz2-dev", "liblzma-dev", "libzstd-dev" ];
 local multilib = std.objectHas(environment, "ADDRMD") && std.member(std.split(environment.ADDRMD, ","), "32");
 {
     name: name,
     kind: "pipeline",
     type: "docker",
-    trigger: triggers,
+    trigger: triggers + (if pull_requests then {} else { event: { exclude: [ "pull_request" ] } }),
     platform:
     {
         os: "linux",
@@ -88,6 +88,7 @@ local windows_pipeline(name, image, environment, arch = "amd64") =
         "cppalliance/droneubuntu2404:1",
         { TOOLSET: 'gcc', COMPILER: 'g++-16', CXXSTD: '11', ADDRMD: '32,64' } + ubsan,
         "g++-16-multilib",
+        pull_requests = false,
     ),
 
     linux_pipeline(
@@ -102,6 +103,7 @@ local windows_pipeline(name, image, environment, arch = "amd64") =
         "cppalliance/droneubuntu2404:1",
         { TOOLSET: 'gcc', COMPILER: 'g++-16', CXXSTD: '11', ADDRMD: '32,64' } + asan,
         "g++-16-multilib",
+        pull_requests = false,
     ),
 
     linux_pipeline(
@@ -134,6 +136,7 @@ local windows_pipeline(name, image, environment, arch = "amd64") =
         { TOOLSET: 'clang', COMPILER: 'clang++-23', CXXSTD: '11,23', ADDRMD: '32' } + asan,
         "clang-23 libclang-rt-23-dev g++-16-multilib",
         [ "ppa:ubuntu-toolchain-r/test", "deb [arch=amd64] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" ],
+        pull_requests = false,
     ),
 
     linux_pipeline(
