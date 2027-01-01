@@ -5,6 +5,7 @@
 
 // See http://www.boost.org/libs/iostreams for documentation.
 
+#include <string>
 #include <vector>
 #include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
@@ -83,6 +84,17 @@ void seekable_filter_test()
     }
 }
 
+// Checks a write that overwrites the end of the container and extends it.
+void container_device_overwrite_test()
+{
+    std::string data = "abcdef";
+    container_device<std::string> device(data);
+    device.seek(4, BOOST_IOS::beg);
+    BOOST_CHECK_EQUAL(device.write("1234", 4), 4);
+    BOOST_CHECK_EQUAL(data, "abcd1234");
+    BOOST_CHECK_EQUAL(device.seek(0, BOOST_IOS::cur), 8);
+}
+
 #if BOOST_WORKAROUND(BOOST_MSVC, < 1300)
 # pragma optimize("", on)
 #endif
@@ -91,5 +103,6 @@ test_suite* init_unit_test_suite(int, char* [])
 {
     test_suite* test = BOOST_TEST_SUITE("seekable filter test");
     test->add(BOOST_TEST_CASE(&seekable_filter_test));
+    test->add(BOOST_TEST_CASE(&container_device_overwrite_test));
     return test;
 }

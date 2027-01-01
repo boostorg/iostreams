@@ -105,16 +105,15 @@ public:
     std::streamsize write(const char_type* s, std::streamsize n)
     {
         using namespace std;
-        std::streamsize result = 0;
+        const size_type total = static_cast<size_type>(n);
+        size_type overwritten = 0;
         if (pos_ != container_.size()) {
-            std::streamsize amt =
-                static_cast<std::streamsize>(container_.size() - pos_);
-            result = (min)(n, amt);
-            std::copy(s, s + result, container_.begin() + pos_);
-            pos_ += result;
+            overwritten = (min)(total, container_.size() - pos_);
+            std::copy(s, s + overwritten, container_.begin() + pos_);
+            pos_ += overwritten;
         }
-        if (result < n) {
-            container_.insert(container_.end(), s, s + n);
+        if (overwritten < total) {
+            container_.insert(container_.end(), s + overwritten, s + total);
             pos_ = container_.size();
         }
         return n;
