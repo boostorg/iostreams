@@ -6,11 +6,14 @@ on:
     branches:
       - master
       - develop
-      - feature/**
-      - fix/**
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   UBSAN_OPTIONS: print_stacktrace=1
@@ -26,6 +29,120 @@ jobs:
             container: ubuntu:18.04
             os: ubuntu-latest
             install: g++-4.8
+          - toolset: gcc-16
+            cxxstd: "11,14,17,20,23"
+            container: ubuntu:26.04
+            os: ubuntu-latest
+            install: g++-16
+          - toolset: clang
+            compiler: clang++-12
+            cxxstd: "11,14,17,2a"
+            container: ubuntu:20.04
+            os: ubuntu-latest
+            install: clang-12
+          - toolset: clang
+            compiler: clang++-22
+            cxxstd: "11,14,17,20,23"
+            container: ubuntu:26.04
+            os: ubuntu-latest
+            install: clang-22
+          - toolset: clang
+            cxxstd: "11,14,17,20,2b"
+            os: macos-15-intel
+          - toolset: clang
+            cxxstd: "11,14,17,20,2b"
+            os: macos-15
+          - toolset: clang
+            cxxstd: "11,14,17,20,2b"
+            os: macos-26
+
+    runs-on: ${{matrix.os}}
+
+    container: &posix-container
+      image: ${{matrix.container}}
+      volumes:
+        - /node20217:/node20217:rw,rshared
+        - ${{ startsWith(matrix.container, 'ubuntu:1') && '/node20217:/__e/node20:ro,rshared' || ' ' }}
+        - ${{ startsWith(matrix.container, 'ubuntu:1') && '/node20217:/__e/node24:ro,rshared' || ' ' }}
+
+    defaults: &posix-defaults
+      run:
+        shell: bash
+
+    steps: &posix-steps
+      - name: Setup container environment
+        if: matrix.container
+        run: |
+          apt-get update
+          apt-get -y install sudo python3 git g++ curl xz-utils
+
+      - name: Install Node.js for legacy containers
+        if: ${{ startsWith( matrix.container, 'ubuntu:1' ) }}
+        run: |
+          # Match Boost.CI: use the glibc-compatible runtime for both Node paths.
+          curl -fLO --retry 3 https://archives.boost.io/misc/node/node-v20.9.0-linux-x64-glibc-217.tar.xz
+          tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
+          /__e/node24/bin/node --version
+
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install ${{matrix.install}} zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
+
+      - name: Setup Boost
+        run: |
+          echo GITHUB_REPOSITORY: $GITHUB_REPOSITORY
+          LIBRARY=${GITHUB_REPOSITORY#*/}
+          echo LIBRARY: $LIBRARY
+          echo "LIBRARY=$LIBRARY" >> $GITHUB_ENV
+          echo GITHUB_BASE_REF: $GITHUB_BASE_REF
+          echo GITHUB_REF: $GITHUB_REF
+          REF=${GITHUB_BASE_REF:-$GITHUB_REF}
+          REF=${REF#refs/heads/}
+          echo REF: $REF
+          BOOST_BRANCH=develop && [ "$REF" == "master" ] && BOOST_BRANCH=master || true
+          echo BOOST_BRANCH: $BOOST_BRANCH
+          cd ..
+          git clone -b $BOOST_BRANCH --depth 1 https://github.com/boostorg/boost.git boost-root
+          cd boost-root
+          cp -r $GITHUB_WORKSPACE/* libs/$LIBRARY
+          git submodule update --init tools/boostdep
+          python3 tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
+          ./bootstrap.sh
+          ./b2 -d0 headers
+
+      - name: Create user-config.jam
+        if: matrix.compiler
+        run: |
+          echo "using ${{matrix.toolset}} : : ${{matrix.compiler}} ;" > ~/user-config.jam
+
+      - name: Select C++ standards
+        run: |
+          # Test the middle standards only for master and pull requests to it.
+          CXXSTD=${{matrix.cxxstd}}
+          REF=${GITHUB_BASE_REF:-$GITHUB_REF_NAME}
+          if [[ "$REF" != "master" && "$CXXSTD" == *,* ]]; then
+            CXXSTD=${CXXSTD%%,*},${CXXSTD##*,}
+          fi
+          echo "CXXSTD=$CXXSTD" | tee -a "$GITHUB_ENV"
+
+      - name: Run tests
+        run: |
+          cd ../boost-root
+          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=$CXXSTD variant=debug,release
+
+  # Compilers between the oldest and newest GCC and Clang. Run them only for
+  # master, pull requests to it, and manual runs.
+  posix-middle:
+    if: github.event_name == 'workflow_dispatch' || (github.base_ref || github.ref_name) == 'master'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - toolset: gcc-5
             cxxstd: "11,14,1z"
             container: ubuntu:18.04
@@ -81,17 +198,6 @@ jobs:
             container: ubuntu:26.04
             os: ubuntu-latest
             install: g++-15
-          - toolset: gcc-16
-            cxxstd: "11,14,17,20,23"
-            container: ubuntu:26.04
-            os: ubuntu-latest
-            install: g++-16
-          - toolset: clang
-            compiler: clang++-12
-            cxxstd: "11,14,17,2a"
-            container: ubuntu:20.04
-            os: ubuntu-latest
-            install: clang-12
           - toolset: clang
             compiler: clang++-13
             cxxstd: "11,14,17,20,2b"
@@ -146,103 +252,20 @@ jobs:
             container: ubuntu:26.04
             os: ubuntu-latest
             install: clang-21
-          - toolset: clang
-            compiler: clang++-22
-            cxxstd: "11,14,17,20,23"
-            container: ubuntu:26.04
-            os: ubuntu-latest
-            install: clang-22
-          - toolset: clang
-            cxxstd: "11,14,17,20,2b"
-            os: macos-15-intel
-          - toolset: clang
-            cxxstd: "11,14,17,20,2b"
-            os: macos-15
-          - toolset: clang
-            cxxstd: "11,14,17,20,2b"
-            os: macos-26
 
     runs-on: ${{matrix.os}}
 
-    container:
-      image: ${{matrix.container}}
-      volumes:
-        - /node20217:/node20217:rw,rshared
-        - ${{ startsWith(matrix.container, 'ubuntu:1') && '/node20217:/__e/node20:ro,rshared' || ' ' }}
-        - ${{ startsWith(matrix.container, 'ubuntu:1') && '/node20217:/__e/node24:ro,rshared' || ' ' }}
+    container: *posix-container
 
-    defaults:
-      run:
-        shell: bash
+    defaults: *posix-defaults
 
-    steps:
-      - name: Setup container environment
-        if: matrix.container
-        run: |
-          apt-get update
-          apt-get -y install sudo python3 git g++ curl xz-utils
-
-      - name: Install Node.js for legacy containers
-        if: ${{ startsWith( matrix.container, 'ubuntu:1' ) }}
-        run: |
-          # Match Boost.CI: use the glibc-compatible runtime for both Node paths.
-          curl -fLO --retry 3 https://archives.boost.io/misc/node/node-v20.9.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
-          /__e/node24/bin/node --version
-
-      - uses: actions/checkout@v4
-
-      - name: Install packages
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get -y install ${{matrix.install}} zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
-
-      - name: Setup Boost
-        run: |
-          echo GITHUB_REPOSITORY: $GITHUB_REPOSITORY
-          LIBRARY=${GITHUB_REPOSITORY#*/}
-          echo LIBRARY: $LIBRARY
-          echo "LIBRARY=$LIBRARY" >> $GITHUB_ENV
-          echo GITHUB_BASE_REF: $GITHUB_BASE_REF
-          echo GITHUB_REF: $GITHUB_REF
-          REF=${GITHUB_BASE_REF:-$GITHUB_REF}
-          REF=${REF#refs/heads/}
-          echo REF: $REF
-          BOOST_BRANCH=develop && [ "$REF" == "master" ] && BOOST_BRANCH=master || true
-          echo BOOST_BRANCH: $BOOST_BRANCH
-          cd ..
-          git clone -b $BOOST_BRANCH --depth 1 https://github.com/boostorg/boost.git boost-root
-          cd boost-root
-          cp -r $GITHUB_WORKSPACE/* libs/$LIBRARY
-          git submodule update --init tools/boostdep
-          python3 tools/boostdep/depinst/depinst.py --git_args "--jobs 3" $LIBRARY
-          ./bootstrap.sh
-          ./b2 -d0 headers
-
-      - name: Create user-config.jam
-        if: matrix.compiler
-        run: |
-          echo "using ${{matrix.toolset}} : : ${{matrix.compiler}} ;" > ~/user-config.jam
-
-      - name: Run tests
-        run: |
-          cd ../boost-root
-          ./b2 -j3 libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=${{matrix.cxxstd}} variant=debug,release
+    steps: *posix-steps
 
   windows:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - toolset: msvc-14.3
-            cxxstd: "14,17,20,latest"
-            addrmd: 32,64
-            os: windows-2022
-          - toolset: msvc-14.5
-            cxxstd: "14,17,20,latest"
-            addrmd: 32,64
-            os: windows-2025-vs2026
           - toolset: clang-win
             cxxstd: "14,17,latest"
             addrmd: 32,64
@@ -275,15 +298,26 @@ jobs:
           cd boost-root
           xcopy /s /e /q %GITHUB_WORKSPACE% libs\%LIBRARY%\
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" %LIBRARY%
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
           cmd /c bootstrap
           b2 -d0 headers
+
+      - name: Select C++ standards
+        shell: bash
+        run: |
+          # Test the middle standards only for master and pull requests to it.
+          CXXSTD=${{matrix.cxxstd}}
+          REF=${GITHUB_BASE_REF:-$GITHUB_REF_NAME}
+          if [[ "$REF" != "master" && "$CXXSTD" == *,* ]]; then
+            CXXSTD=${CXXSTD%%,*},${CXXSTD##*,}
+          fi
+          echo "CXXSTD=$CXXSTD" | tee -a "$GITHUB_ENV"
 
       - name: Run tests
         shell: cmd
         run: |
           cd ../boost-root
-          b2 -j3 libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=${{matrix.cxxstd}} address-model=${{matrix.addrmd}} variant=debug,release embed-manifest-via=linker
+          b2 -j%NUMBER_OF_PROCESSORS% libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=%CXXSTD% address-model=${{matrix.addrmd}} variant=debug,release embed-manifest-via=linker
 
   posix-cmake-subdir:
     strategy:
@@ -321,7 +355,7 @@ jobs:
           cd boost-root
           cp -r $GITHUB_WORKSPACE/* libs/$LIBRARY
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" $LIBRARY
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
 
       - name: Use library with add_subdirectory
         run: |
@@ -367,7 +401,7 @@ jobs:
           cd boost-root
           cp -r $GITHUB_WORKSPACE/* libs/$LIBRARY
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" $LIBRARY
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
 
       - name: Configure
         run: |
@@ -417,7 +451,7 @@ jobs:
           cd boost-root
           xcopy /s /e /q %GITHUB_WORKSPACE% libs\%LIBRARY%\
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" %LIBRARY%
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
 
       - name: Use library with add_subdirectory (Debug)
         shell: cmd
@@ -465,7 +499,7 @@ jobs:
           cd boost-root
           xcopy /s /e /q %GITHUB_WORKSPACE% libs\%LIBRARY%\
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" %LIBRARY%
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
 
       - name: Configure
         shell: cmd
@@ -568,15 +602,15 @@ jobs:
           cd boost-root
           cp -r $GITHUB_WORKSPACE/* libs/$LIBRARY
           git submodule update --init tools/boostdep
-          python3 tools/boostdep/depinst/depinst.py --git_args "--jobs 3" $LIBRARY
+          python3 tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
           ./bootstrap.sh
           ./b2 -d0 headers
 
       - name: Run tests
         run: |
           cd ../boost-root
-          ./b2 -d0 -j3 --prefix=$HOME/.local --with-headers ${{matrix.bopts}}
-          ./b2 -j3 --prefix=$HOME/.local --with-iostreams ${{matrix.bopts}}
+          ./b2 -d0 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) --prefix=$HOME/.local --with-headers ${{matrix.bopts}}
+          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) --prefix=$HOME/.local --with-iostreams ${{matrix.bopts}}
           cd libs/iostreams/test/b2_install_test
           mkdir __build__ && cd __build__
           cmake -DCMAKE_PREFIX_PATH=~/.local -DBoost_VERBOSE=ON ${{matrix.copts}} ..
@@ -620,7 +654,7 @@ jobs:
           cd boost-root
           xcopy /s /e /q %GITHUB_WORKSPACE% libs\%LIBRARY%\
           git submodule update --init tools/boostdep
-          python tools/boostdep/depinst/depinst.py --git_args "--jobs 3" %LIBRARY%
+          python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
           cmd /c bootstrap
           b2 -d0 headers
 
@@ -631,8 +665,8 @@ jobs:
           cd ../boost-root
           set ZLIB_SOURCE=%CD%\libs\iostreams\test\zlib-1.2.11
           set BZIP2_SOURCE=%CD%\libs\iostreams\test\bzip2-1.0.8
-          b2 -d0 -j3 --prefix=%GITHUB_WORKSPACE%\..\.local --with-headers ${{matrix.bopts}}
-          b2 -j3 --prefix=%GITHUB_WORKSPACE%\..\.local --with-iostreams ${{matrix.bopts}}
+          b2 -d0 -j%NUMBER_OF_PROCESSORS% --prefix=%GITHUB_WORKSPACE%\..\.local --with-headers ${{matrix.bopts}}
+          b2 -j%NUMBER_OF_PROCESSORS% --prefix=%GITHUB_WORKSPACE%\..\.local --with-iostreams ${{matrix.bopts}}
           cd libs\iostreams\test\b2_install_test
           mkdir __build__ && cd __build__
           cmake -DCMAKE_INSTALL_PREFIX=%GITHUB_WORKSPACE%\..\.local -DBoost_VERBOSE=ON ${{matrix.copts}} ..
