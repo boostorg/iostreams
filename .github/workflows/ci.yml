@@ -134,10 +134,10 @@ jobs:
           cd ../boost-root
           ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=$CXXSTD variant=debug,release
 
-  # Compilers between the oldest and newest GCC and Clang. Pull requests skip
-  # them, unless they target master.
+  # Compilers between the oldest and newest GCC and Clang. Run them only for
+  # master, pull requests to it, and manual runs.
   posix-middle:
-    if: github.event_name != 'pull_request' || github.base_ref == 'master'
+    if: github.event_name == 'workflow_dispatch' || (github.base_ref || github.ref_name) == 'master'
 
     strategy:
       fail-fast: false
