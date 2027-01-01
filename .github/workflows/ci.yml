@@ -228,10 +228,20 @@ jobs:
         run: |
           echo "using ${{matrix.toolset}} : : ${{matrix.compiler}} ;" > ~/user-config.jam
 
+      - name: Select C++ standards
+        run: |
+          # Test the middle standards only for master and pull requests to it.
+          CXXSTD=${{matrix.cxxstd}}
+          REF=${GITHUB_BASE_REF:-$GITHUB_REF_NAME}
+          if [[ "$REF" != "master" && "$CXXSTD" == *,* ]]; then
+            CXXSTD=${CXXSTD%%,*},${CXXSTD##*,}
+          fi
+          echo "CXXSTD=$CXXSTD" | tee -a "$GITHUB_ENV"
+
       - name: Run tests
         run: |
           cd ../boost-root
-          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=${{matrix.cxxstd}} variant=debug,release
+          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=$CXXSTD variant=debug,release
 
   windows:
     strategy:
@@ -282,11 +292,22 @@ jobs:
           cmd /c bootstrap
           b2 -d0 headers
 
+      - name: Select C++ standards
+        shell: bash
+        run: |
+          # Test the middle standards only for master and pull requests to it.
+          CXXSTD=${{matrix.cxxstd}}
+          REF=${GITHUB_BASE_REF:-$GITHUB_REF_NAME}
+          if [[ "$REF" != "master" && "$CXXSTD" == *,* ]]; then
+            CXXSTD=${CXXSTD%%,*},${CXXSTD##*,}
+          fi
+          echo "CXXSTD=$CXXSTD" | tee -a "$GITHUB_ENV"
+
       - name: Run tests
         shell: cmd
         run: |
           cd ../boost-root
-          b2 -j%NUMBER_OF_PROCESSORS% libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=${{matrix.cxxstd}} address-model=${{matrix.addrmd}} variant=debug,release embed-manifest-via=linker
+          b2 -j%NUMBER_OF_PROCESSORS% libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=%CXXSTD% address-model=${{matrix.addrmd}} variant=debug,release embed-manifest-via=linker
 
   posix-cmake-subdir:
     strategy:
