@@ -28,6 +28,17 @@ if errorlevel 1 exit /b 1
 set "ZLIB_SOURCE=%CD%\libs\%LIBRARY%\test\zlib-1.2.11"
 set "BZIP2_SOURCE=%CD%\libs\%LIBRARY%\test\bzip2-1.0.8"
 
+@REM Pull requests skip the middle C++ standards, unless they target master.
+set FIRST_STD=
+set LAST_STD=
+if "%DRONE_BUILD_EVENT%" == "pull_request" if not "%DRONE_BRANCH%" == "master" (
+    for %%i in (%CXXSTD%) do (
+        if not defined FIRST_STD set "FIRST_STD=%%i"
+        set "LAST_STD=%%i"
+    )
+)
+if not "%FIRST_STD%" == "%LAST_STD%" set "CXXSTD=%FIRST_STD%,%LAST_STD%"
+
 if not "%CXXSTD%" == "" set CXXSTD=cxxstd=%CXXSTD%
 if not "%ADDRMD%" == "" set ADDRMD=address-model=%ADDRMD%
 b2 -j4 libs/%LIBRARY%/test toolset=%TOOLSET% %CXXSTD% %ADDRMD% variant=debug,release embed-manifest-via=linker
