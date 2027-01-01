@@ -178,7 +178,7 @@ std::codecvt_base::result utf8_codecvt_facet_wchar_t::do_out(
 // How many char objects can I process to get <= max_limit
 // wchar_t objects?
 int utf8_codecvt_facet_wchar_t::do_length(
-    BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER std::mbstate_t &,
+    std::mbstate_t &,
     const char * from,
     const char * from_end, 
     std::size_t max_limit
@@ -325,7 +325,6 @@ std::codecvt_base::result utf8_codecvt_facet_char::do_out(
 int utf8_codecvt_facet_char::do_length(
     // it seems that the standard doesn't use const so these librarires
     // would be in error
-    BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER
     utf8_codecvt_facet_wchar_t::mbstate_t & initial_state,
     const char * from_next,
     const char * from_end, 

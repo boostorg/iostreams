@@ -24,7 +24,7 @@ public:
         : line_length_(line_length), col_no_(0)
         { }
 private:
-    void do_filter()
+    void do_filter() override
     {
         int c;
         while ((c = std::cin.get()) != EOF) {
@@ -33,7 +33,7 @@ private:
             put_char(c);
         }
     }
-    void do_close() { col_no_ = 0; }
+    void do_close() override { col_no_ = 0; }
     void put_char(int c)
     {
         std::cout.put(c);

@@ -44,7 +44,7 @@ class dictionary_stdio_filter : public stdio_filter {
 public:
     dictionary_stdio_filter(dictionary& d) : dictionary_(d) { }
 private:
-    void do_filter()
+    void do_filter() override
     {
         using namespace std;
         while (true) {

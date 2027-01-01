@@ -27,7 +27,7 @@ using namespace boost::iostreams::test;
 using boost::unit_test::test_suite;    
 
 struct toupper_line_filter : line_filter {
-    std::string do_filter(const std::string& line)
+    std::string do_filter(const std::string& line) override
     {
         std::string result(line);
         for ( std::string::size_type z = 0, len = line.size();

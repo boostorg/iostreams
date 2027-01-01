@@ -19,7 +19,7 @@ namespace boost { namespace iostreams { namespace example {
 
 class unix2dos_stdio_filter : public stdio_filter {
 private:
-    void do_filter()
+    void do_filter() override
     {
         int c;
         while ((c = std::cin.get()) != EOF) {

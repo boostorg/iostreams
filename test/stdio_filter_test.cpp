@@ -22,7 +22,7 @@ using namespace boost::iostreams;
 using boost::unit_test::test_suite;
 
 struct toupper_stdio_filter : stdio_filter {
-    void do_filter()
+    void do_filter() override
     {
         int c;
         while ((c = std::cin.get()) != EOF)
@@ -31,7 +31,7 @@ struct toupper_stdio_filter : stdio_filter {
 };
 
 struct tolower_stdio_filter : stdio_filter {
-    void do_filter()
+    void do_filter() override
     {
         int c;
         while ((c = std::cin.get()) != EOF)
@@ -41,7 +41,7 @@ struct tolower_stdio_filter : stdio_filter {
 
 struct padding_stdio_filter : stdio_filter {
     padding_stdio_filter(char pad_char) : pad_char_(pad_char) { }
-    void do_filter()
+    void do_filter() override
     {
         int c;
         while ((c = std::cin.get()) != EOF) {

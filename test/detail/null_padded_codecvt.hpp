@@ -71,7 +71,7 @@ private:
     std::codecvt_base::result 
     do_in( state_type& state, const char* first1, const char* last1, 
            const char*& next1, wchar_t* first2, wchar_t* last2, 
-           wchar_t*& next2 ) const
+           wchar_t*& next2 ) const override
     {
         using namespace std;
         if (state < 0 || state > 3)
@@ -103,7 +103,7 @@ private:
     std::codecvt_base::result 
     do_out( state_type& state, const wchar_t* first1, const wchar_t* last1,
             const wchar_t*& next1, char* first2, char* last2, 
-            char*& next2 ) const
+            char*& next2 ) const override
     {
         using namespace std;
         if (state < 0 || state > 3)
@@ -136,7 +136,7 @@ private:
     do_unshift( state_type& state, 
                 char* /* first2 */, 
                 char* last2, 
-                char*& next2 ) const
+                char*& next2 ) const override
     {
         using namespace std;
         next2 = last2;
@@ -148,15 +148,15 @@ private:
         return codecvt_base::ok;
     }
 
-    bool do_always_noconv() const throw() { return false; }
+    bool do_always_noconv() const throw() override { return false; }
 
-    int do_max_length() const throw() { return 4; }
+    int do_max_length() const throw() override { return 4; }
 
-    int do_encoding() const throw() { return -1; }
+    int do_encoding() const throw() override { return -1; }
 
-    int do_length( BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER state_type& state, 
+    int do_length( state_type& state, 
                    const char* first1, const char* last1, 
-                   std::size_t len2 ) const throw()
+                   std::size_t len2 ) const throw() override
     {   // Implementation should follow that of do_in().
         int st = state;
         std::size_t result = 0;
@@ -190,7 +190,7 @@ class stateless_null_padded_codecvt
     std::codecvt_base::result 
     do_in( state_type&, const char* first1, const char* last1, 
            const char*& next1, wchar_t* first2, wchar_t* last2, 
-           wchar_t*& next2 ) const
+           wchar_t*& next2 ) const override
     {
         using namespace std;
         for ( next1 = first1, next2 = first2;
@@ -215,7 +215,7 @@ class stateless_null_padded_codecvt
     std::codecvt_base::result 
     do_out( state_type&, const wchar_t* first1, const wchar_t* last1, 
             const wchar_t*& next1, char* first2, char* last2, 
-            char*& next2 ) const
+            char*& next2 ) const override
     {
         using namespace std;
         for ( next1 = first1, next2 = first2; 
@@ -238,20 +238,20 @@ class stateless_null_padded_codecvt
     do_unshift( state_type&, 
                 char* /* first2 */, 
                 char* /* last2 */, 
-                char*& /* next2 */ ) const
+                char*& /* next2 */ ) const override
     {  
         return std::codecvt_base::ok;
     }
 
-    bool do_always_noconv() const throw() { return false; }
+    bool do_always_noconv() const throw() override { return false; }
 
-    int do_max_length() const throw() { return 4; }
+    int do_max_length() const throw() override { return 4; }
 
-    int do_encoding() const throw() { return -1; }
+    int do_encoding() const throw() override { return -1; }
 
-    int do_length( BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER state_type&, 
+    int do_length( state_type&, 
                    const char* first1, const char* last1,
-                   std::size_t len2 ) const throw()
+                   std::size_t len2 ) const throw() override
     {   // Implementation should follow that of do_in().
         std::size_t result = 0;
         for ( const char* next1 = first1;

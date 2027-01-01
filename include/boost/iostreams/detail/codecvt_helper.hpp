@@ -112,7 +112,7 @@ public:
 
     int encoding() const throw() { return do_encoding(); }
 
-    int length( BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER State& state, 
+    int length( State& state, 
                 const Extern* first1, const Extern* last1,
                 std::size_t len2 ) const throw()
     {
@@ -145,7 +145,7 @@ protected:
 
     virtual int do_encoding() const throw() { return 1; }
 
-    virtual int do_length( BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER State&, 
+    virtual int do_length( State&, 
                            const Extern* first1, const Extern* last1,
                            std::size_t len2 ) const throw()
     {

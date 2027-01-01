@@ -69,7 +69,7 @@ public:
               (no_locale_manage) 
         { }
 protected:
-    virtual std::codecvt_base::result do_in(
+    std::codecvt_base::result do_in(
         std::mbstate_t& state, 
         const char * from,
         const char * from_end, 
@@ -77,13 +77,13 @@ protected:
         wchar_t * to, 
         wchar_t * to_end, 
         wchar_t*& to_next
-    ) const;
+    ) const override;
 
-    virtual std::codecvt_base::result do_out(
+    std::codecvt_base::result do_out(
         std::mbstate_t & state, const wchar_t * from,
         const wchar_t * from_end, const wchar_t*  & from_next,
         char * to, char * to_end, char * & to_next
-    ) const;
+    ) const override;
 
     bool invalid_continuing_octet(unsigned char octet_1) const {
         return (octet_1 < 0x80|| 0xbf< octet_1);
@@ -105,35 +105,35 @@ protected:
     // ==   total octets - 1.
     int get_cont_octet_out_count(wchar_t word) const ;
 
-    virtual bool do_always_noconv() const throw() { return false; }
+    bool do_always_noconv() const throw() override { return false; }
 
     // UTF-8 isn't really stateful since we rewind on partial conversions
-    virtual std::codecvt_base::result do_unshift(
+    std::codecvt_base::result do_unshift(
         std::mbstate_t&,
         char * from,
         char * /* to */,
         char * & next
-    ) const{
+    ) const override {
         next = from;
         return ok;
     }
 
-    virtual int do_encoding() const throw() {
+    int do_encoding() const throw() override {
         const int variable_byte_external_encoding=0;
         return variable_byte_external_encoding;
     }
 
     // How many char objects can I process to get <= max_limit
     // wchar_t objects?
-    virtual int do_length(
-        BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER std::mbstate_t &,
+    int do_length(
+        std::mbstate_t &,
         const char * from,
         const char * from_end, 
         std::size_t max_limit
-    ) const throw();
+    ) const throw() override;
 
     // Largest possible value do_length(state,from,from_end,1) could return.
-    virtual int do_max_length() const throw () {
+    int do_max_length() const throw () override {
         return 6; // largest UTF-8 encoding of a UCS-4 character
     }
 };

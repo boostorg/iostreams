@@ -64,7 +64,7 @@ public:
         options_ &= ~f_initialized;
     }
 private:
-    virtual string_type do_filter(const string_type& line)
+    string_type do_filter(const string_type& line) override
     {
         if ((options_ & f_initialized) == 0) {
             options_ |= f_initialized;
