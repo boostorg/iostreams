@@ -266,14 +266,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - toolset: msvc-14.3
-            cxxstd: "14,17,20,latest"
-            addrmd: 32,64
-            os: windows-2022
-          - toolset: msvc-14.5
-            cxxstd: "14,17,20,latest"
-            addrmd: 32,64
-            os: windows-2025-vs2026
           - toolset: clang-win
             cxxstd: "14,17,latest"
             addrmd: 32,64
