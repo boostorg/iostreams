@@ -332,6 +332,22 @@ void code_converter_test()
 #endif
 }
 
+void code_converter_close_input_test()
+{
+    typedef utf8_codecvt_facet<wchar_t, char> codecvt_type;
+    typedef closable_device<bidirectional> device_type;
+
+    operation_sequence seq;
+    device_type dev(seq.new_operation(1), seq.new_operation(2));
+    code_converter<device_type, codecvt_type> converter(dev);
+    BOOST_CHECK_NO_THROW(converter.close(BOOST_IOS::in));
+    BOOST_CHECK(converter.is_open());
+    BOOST_CHECK_NO_THROW(converter.close(BOOST_IOS::in));
+    BOOST_CHECK_NO_THROW(converter.close(BOOST_IOS::out));
+    BOOST_CHECK_OPERATION_SEQUENCE(seq);
+    BOOST_CHECK(!converter.is_open());
+}
+
 /* Defer pending further testing
 void close_test()  
 {
@@ -382,6 +398,7 @@ test_suite* init_unit_test_suite(int, char* [])
 {
     test_suite* test = BOOST_TEST_SUITE("code_converter test");
     test->add(BOOST_TEST_CASE(&code_converter_test));
+    test->add(BOOST_TEST_CASE(&code_converter_close_input_test));
     //test->add(BOOST_TEST_CASE(&close_test));
     return test;
 }

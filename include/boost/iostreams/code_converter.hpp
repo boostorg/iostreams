@@ -194,7 +194,7 @@ struct code_converter_impl {
 private:
     void close_input()
     {
-        if ((flags_ & f_input_closed) != 0)
+        if (!is_open() || (flags_ & (f_input_closed | f_output_closed)) != 0)
             return;
 
         flags_ |= f_input_closed;
@@ -203,7 +203,7 @@ private:
 
     void close_output()
     {
-        if ((flags_ & f_output_closed) != 0)
+        if (!is_open() || (flags_ & f_output_closed) != 0)
             return;
 
         flags_ |= f_output_closed;
@@ -212,7 +212,8 @@ private:
             detail::call_close(dev(), BOOST_IOS::out),
             detail::call_reset(dev_),
             detail::call_reset(buf_.first()),
-            detail::call_reset(buf_.second())
+            detail::call_reset(buf_.second()),
+            detail::clear_flags(flags_)
         );
     }
 
@@ -230,7 +231,7 @@ public:
     codecvt_holder<Codecvt>  cvt_;
     storage_type             dev_;
     double_object<
-        buffer_type, 
+        buffer_type,
         is_double
     >                        buf_;
     int                      flags_;
