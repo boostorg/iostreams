@@ -33,7 +33,8 @@ for local v in NO_COMPRESSION
 
 if $(has_zlib)
 {
-    using zlib : : <build-name>boost_zlib <tag>@tag ;
+    # Do not report warnings in the zlib sources.
+    using zlib : : <build-name>boost_zlib <tag>@tag : <warnings>off ;
     zlib-requirements =
         [ ac.check-library /zlib//zlib : <library>/zlib//zlib
           <source>zlib.cpp <source>gzip.cpp ] ;
@@ -53,7 +54,8 @@ else
 
 if $(has_bzip2)
 {
-    using bzip2 : : <build-name>boost_bzip2 <tag>@tag ;
+    # Do not report warnings in the bzip2 sources.
+    using bzip2 : : <build-name>boost_bzip2 <tag>@tag : <warnings>off ;
     bzip2-requirements =
         [ ac.check-library /bzip2//bzip2 : <library>/bzip2//bzip2
           <source>bzip2.cpp ] ;
