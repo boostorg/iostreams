@@ -6,7 +6,7 @@ local library = "iostreams";
 
 local triggers =
 {
-    branch: [ "master", "develop", "feature/*", "fix/*", "ftr/*" ]
+    branch: [ "master", "develop" ]
 };
 
 local ubsan = { UBSAN: '1', UBSAN_OPTIONS: 'print_stacktrace=1' };
