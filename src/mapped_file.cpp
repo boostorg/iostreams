@@ -216,7 +216,10 @@ void mapped_file_impl::open_file(param_type p)
     typedef BOOL (WINAPI *func)(HANDLE, PLARGE_INTEGER);
     HMODULE hmod = ::GetModuleHandleA("kernel32.dll");
     func get_size =
-        reinterpret_cast<func>(::GetProcAddress(hmod, "GetFileSizeEx"));
+        reinterpret_cast<func>(
+            // The intermediate type avoids -Wcast-function-type warnings.
+            reinterpret_cast<void (*)()>(
+                ::GetProcAddress(hmod, "GetFileSizeEx")));
     if (get_size) {
         LARGE_INTEGER info;
         if (get_size(handle_, &info)) {
