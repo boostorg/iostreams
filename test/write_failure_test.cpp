@@ -17,7 +17,8 @@ using boost::unit_test::test_suite;
 struct limit_device {
     typedef char char_type;
     typedef sink_tag category;
-    int written, overflow_count, limit;
+    std::streamsize written;
+    int overflow_count, limit;
     explicit limit_device(int limit = 20) : written(0), overflow_count(0), limit(limit) {}
     std::streamsize write(const char_type *, std::streamsize n)
     {
