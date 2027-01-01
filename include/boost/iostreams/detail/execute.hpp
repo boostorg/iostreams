@@ -34,13 +34,6 @@
 
 #include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
-#include <boost/iostreams/detail/config/limits.hpp>   // MAX_EXECUTE_ARITY
-#include <boost/preprocessor/arithmetic/dec.hpp>
-#include <boost/preprocessor/cat.hpp>
-#include <boost/preprocessor/iteration/local.hpp>
-#include <boost/preprocessor/repetition/enum_params.hpp>
-#include <boost/preprocessor/repetition/enum_binary_params.hpp>
-#include <boost/preprocessor/punctuation/comma_if.hpp>
 #include <boost/utility/result_of.hpp>
 
 namespace boost { namespace iostreams { namespace detail {
@@ -85,32 +78,35 @@ execute_all(Op op)
     return execute_traits<Op>::execute(op);
 }
 
-// Implementation with one or more cleanup operations
-#define BOOST_PP_LOCAL_MACRO(n) \
-   template<typename Op, BOOST_PP_ENUM_PARAMS(n, typename C)> \
-   typename execute_traits<Op>::result_type \
-   execute_all(Op op, BOOST_PP_ENUM_BINARY_PARAMS(n, C, c)) \
-   { \
-       typename execute_traits<Op>::result_type r; \
-       try { \
-           r = boost::iostreams::detail::execute_all( \
-                   op BOOST_PP_COMMA_IF(BOOST_PP_DEC(n)) \
-                   BOOST_PP_ENUM_PARAMS(BOOST_PP_DEC(n), c) \
-               ); \
-       } catch (...) { \
-           try { \
-               BOOST_PP_CAT(c, BOOST_PP_DEC(n))(); \
-           } catch (...) { } \
-           throw; \
-       } \
-       BOOST_PP_CAT(c, BOOST_PP_DEC(n))(); \
-       return r; \
-   } \
-   /**/
+inline void execute_cleanup() { }
 
-#define BOOST_PP_LOCAL_LIMITS (1, BOOST_IOSTREAMS_MAX_EXECUTE_ARITY)
-#include BOOST_PP_LOCAL_ITERATE()
-#undef BOOST_PP_LOCAL_MACRO
+template<typename First, typename... Rest>
+void execute_cleanup(First& first, Rest&... rest)
+{
+    try {
+        first();
+    } catch (...) {
+        // Run every remaining cleanup, preserving the first exception.
+        try { detail::execute_cleanup(rest...); } catch (...) { }
+        throw;
+    }
+    detail::execute_cleanup(rest...);
+}
+
+template<typename Op, typename First, typename... Rest>
+typename execute_traits<Op>::result_type
+execute_all(Op op, First first, Rest... rest)
+{
+    typename execute_traits<Op>::result_type result;
+    try {
+        result = execute_traits<Op>::execute(op);
+    } catch (...) {
+        try { detail::execute_cleanup(first, rest...); } catch (...) { }
+        throw;
+    }
+    detail::execute_cleanup(first, rest...);
+    return result;
+}
 
 template<class InIt, class Op>
 Op execute_foreach(InIt first, InIt last, Op op)

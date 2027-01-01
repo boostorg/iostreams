@@ -15,6 +15,7 @@
  */
 
 #include <boost/iostreams/detail/execute.hpp>
+#include <string>
 #include <boost/test/test_tools.hpp>
 #include <boost/test/unit_test.hpp>  
 
@@ -193,6 +194,33 @@ void success_test()
         );
         BOOST_CHECK(executed && cleaned_up1 && cleaned_up2 && cleaned_up3);
     }
+}
+
+void variadic_cleanup_test()
+{
+    std::string order;
+    bool executed = false;
+    operation<int> primary(42, executed);
+    auto first = [&] { BOOST_CHECK(executed); order += '1'; };
+    auto second = [&] { order += '2'; };
+    auto third = [&] { order += '3'; };
+    auto fourth = [&] { order += '4'; };
+    auto fifth = [&] { order += '5'; };
+    auto sixth = [&] { order += '6'; };
+
+    BOOST_CHECK_EQUAL(
+        execute_all(primary, first, second, third, fourth, fifth, sixth), 42
+    );
+    BOOST_CHECK_EQUAL(order, "123456");
+
+    executed = false;
+    order.clear();
+    BOOST_CHECK_THROW(
+        execute_all(primary, first, [&] { second(); throw error<2>(); },
+                    third, fourth, [&] { fifth(); throw error<5>(); }, sixth),
+        error<2>
+    );
+    BOOST_CHECK_EQUAL(order, "123456");
 }
 
 void operation_throws_test()
@@ -652,6 +680,7 @@ test_suite* init_unit_test_suite(int, char* [])
 {
     test_suite* test = BOOST_TEST_SUITE("execute test");
     test->add(BOOST_TEST_CASE(&success_test));
+    test->add(BOOST_TEST_CASE(&variadic_cleanup_test));
     test->add(BOOST_TEST_CASE(&operation_throws_test));
     test->add(BOOST_TEST_CASE(&cleanup_throws_test));
     test->add(BOOST_TEST_CASE(&multiple_exceptions_test));
