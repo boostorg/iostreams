@@ -14,7 +14,9 @@
 // Note: basically a copy-paste of the gzip test
 
 #include <cstddef>
+#include <algorithm>
 #include <string>
+#include <vector>
 #include <boost/iostreams/copy.hpp>
 #include <boost/iostreams/device/array.hpp>
 #include <boost/iostreams/device/back_inserter.hpp>
@@ -163,16 +165,61 @@ void empty_file_test()
     );
 }
 
+std::string compress(const std::string& data)
+{
+    std::string encoded;
+    filtering_ostream out;
+    out.push(brotli_compressor());
+    out.push(io::back_inserter(encoded));
+    io::copy(make_iterator_range(data), out);
+    return encoded;
+}
+
+void check_members(const std::string& encoded, const std::string& expected)
+{
+    // Small buffers put member boundaries at the end of the input buffer.
+    for (std::streamsize size = 1; size <= 64; size *= 4) {
+        std::string read, written;
+
+        filtering_istream in;
+        in.push(brotli_decompressor(size));
+        in.push(array_source(encoded.data(), encoded.size()));
+        io::copy(in, io::back_inserter(read));
+        BOOST_CHECK_EQUAL(expected, read);
+
+        filtering_ostream out;
+        out.push(brotli_decompressor(size));
+        out.push(io::back_inserter(written));
+        out.write(encoded.data(), encoded.size());
+        out.reset();
+        BOOST_CHECK_EQUAL(expected, written);
+    }
+}
+
+void empty_member_test()
+{
+    // An empty member, or a member that ends without producing output, must not
+    // end the stream while there is more input.
+    const std::string a = compress("first"), b = compress("second"), empty = compress("");
+
+    check_members(a + b, "firstsecond");
+    check_members(empty, "");
+    check_members(empty + a, "first");
+    check_members(a + empty, "first");
+    check_members(a + empty + b, "firstsecond");
+    check_members(empty + empty + a + empty + empty + b, "firstsecond");
+}
+
 void multipart_test()
 {
     // This test verifies that the brotli_decompressor properly handles a file
-    // that consists of multiple concatenated files (matches unbrotli behaviour)
+    // that consists of multiple concatenated files
     static const char multipart_file[] = {
         '\x1b', '\x14', '\x00', '\x00', '\xc4', '\x0d', '\xce', '\x13', '\x0a', '\xb4', '\x12', '\x4d',
         '\x34', '\x58', '\x4e', '\x06', '\x24', '\x99', '\x25', '\x92', '\xf7', '\x7e', '\x14', '\xb8',
         '\x00', '\x1b', '\x14', '\x00', '\x00', '\xc4', '\x0d', '\xce', '\x13', '\x4a', '\xa0', '\x12',
         '\x4a', '\x34', '\x58', '\x4e', '\x06', '\x24', '\x99', '\x25', '\x92', '\xf7', '\x7e', '\x14',
-        '\xb8', '\x00', '\x1b', '\x14', '\x00', '\x00', '\xc4', '\x0d', '\xce', '\x13', '\x4a', '\xac',
+        '\xb8', '\x00', '\x06', '\x1b', '\x14', '\x00', '\x00', '\xc4', '\x0d', '\xce', '\x13', '\x4a', '\xac',
         '\x02', '\x4f', '\x34', '\x58', '\x4e', '\x06', '\x24', '\x99', '\x25', '\x92', '\xf7', '\x7e',
         '\x14', '\xb8', '\x00'
     };
@@ -219,6 +266,7 @@ test_suite* init_unit_test_suite(int, char* [])
     test->add(BOOST_TEST_CASE(&array_source_test));
     test->add(BOOST_TEST_CASE(&truncated_input_test));
     test->add(BOOST_TEST_CASE(&empty_file_test));
+    test->add(BOOST_TEST_CASE(&empty_member_test));
     test->add(BOOST_TEST_CASE(&multipart_test));
     return test;
 }

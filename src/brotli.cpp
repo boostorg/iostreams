@@ -140,56 +140,40 @@ int brotli_base::deflate(int action)
 
 int brotli_base::inflate(int action)
 {
-    // Ignore spurious extra calls.
-    // Note size > 0 will trigger an error in this case.
-    if (eof_) {
-        if (avail_in_ == 0) {
-            return brotli::stream_end;
-        } else {
+    for (;;) {
+        // The previous member is complete. Report the end of the stream only
+        // when there is no more input at all: symmetric_filter stops reading or
+        // writing when it sees stream_end, so reporting it after each member
+        // would lose the members that follow.
+        if (eof_) {
+            if (avail_in_ == 0)
+                return action == brotli::finish ? brotli::stream_end : brotli::okay;
             reset(false, true);
         }
-    }
 
-    do {
-
-        BrotliDecoderResult result = BrotliDecoderDecompressStream(static_cast<BrotliDecoderState *>(decoder_),
-                                                                   &avail_in_,
-                                                                   &next_in_,
-                                                                   &avail_out_,
-                                                                   &next_out_,
-                                                                   nullptr);
-
-        switch (result) {
-            case BROTLI_DECODER_RESULT_ERROR:
-                brotli_error::check BOOST_PREVENT_MACRO_SUBSTITUTION(
-                        BrotliDecoderGetErrorCode(static_cast<BrotliDecoderState *>(decoder_)));
+        BrotliDecoderState* s = static_cast<BrotliDecoderState*>(decoder_);
+        switch (BrotliDecoderDecompressStream(s, &avail_in_, &next_in_,
+                                              &avail_out_, &next_out_, nullptr)) {
+            case BROTLI_DECODER_RESULT_SUCCESS:
+                eof_ = true;
+                break;
+            case BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT:
+                if (avail_out_ == 0)
+                    return brotli::okay;
                 break;
             case BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT:
-            case BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT:
-            case BROTLI_DECODER_RESULT_SUCCESS:
-                break;
+                // With a full output buffer the decoder may still hold output,
+                // so let the caller come back with an empty one. Otherwise, if
+                // there is no more input, the stream ended in mid-member.
+                if (action == brotli::finish && avail_out_ != 0)
+                    boost::throw_exception(brotli_error(brotli::truncated_input));
+                return brotli::okay;
+            case BROTLI_DECODER_RESULT_ERROR:
+            default:
+                brotli_error::check BOOST_PREVENT_MACRO_SUBSTITUTION(
+                    BrotliDecoderGetErrorCode(s));
         }
     }
-    while (BrotliDecoderHasMoreOutput(static_cast<BrotliDecoderState *>(decoder_)) && avail_out_);
-
-    eof_ = BrotliDecoderIsFinished(static_cast<BrotliDecoderState *>(decoder_));
-
-    if (eof_)
-        return brotli::stream_end;
-
-    // Not finished.  If the decoder still has buffered output, or we simply
-    // ran out of room to write it, the caller will come back with a fresh
-    // buffer and we can make progress then.
-    if (avail_out_ == 0 ||
-        BrotliDecoderHasMoreOutput(static_cast<BrotliDecoderState *>(decoder_)))
-        return brotli::okay;
-
-    // Otherwise the decoder wants more input.  If the caller has told us the
-    // input is exhausted, the stream ended in mid-member.
-    if (action == brotli::finish && avail_in_ == 0)
-        boost::throw_exception(brotli_error(brotli::truncated_input));
-
-    return brotli::okay;
 }
 
 void brotli_base::reset(bool compress, bool realloc)
