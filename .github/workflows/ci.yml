@@ -371,7 +371,10 @@ jobs:
           SHARED: "ON"
         run: *posix-cmake-subdir-test
 
+  # The install tests do not run for pull requests.
   posix-cmake-install:
+    if: github.event_name != 'pull_request'
+
     strategy:
       fail-fast: false
       matrix:
@@ -496,6 +499,8 @@ jobs:
         run: *windows-cmake-subdir-release
 
   windows-cmake-install:
+    if: github.event_name != 'pull_request'
+
     runs-on: windows-latest
 
     steps:
@@ -573,6 +578,8 @@ jobs:
         run: *windows-cmake-install-release
 
   posix-b2-install:
+    if: github.event_name != 'pull_request'
+
     strategy:
       fail-fast: false
       matrix:
@@ -650,6 +657,8 @@ jobs:
           cmake --build . --target check
 
   windows-b2-install:
+    if: github.event_name != 'pull_request'
+
     strategy:
       fail-fast: false
       matrix:
