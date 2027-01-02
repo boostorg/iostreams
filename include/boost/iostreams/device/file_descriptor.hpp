@@ -98,6 +98,9 @@ public:
     // Copy constructor
     file_descriptor(const file_descriptor& other);
 
+    // Copy assignment
+    file_descriptor& operator=(const file_descriptor&) = default;
+
     // open overloads taking file descriptors
     void open(handle_type fd, file_descriptor_flags);
 #ifdef BOOST_IOSTREAMS_WINDOWS
@@ -200,6 +203,9 @@ public:
     // Copy constructor
     file_descriptor_source(const file_descriptor_source& other);
 
+    // Copy assignment
+    file_descriptor_source& operator=(const file_descriptor_source&) = default;
+
     // Constructors taking file desciptors
     void open(handle_type fd, file_descriptor_flags);
 #ifdef BOOST_IOSTREAMS_WINDOWS
@@ -281,6 +287,9 @@ public:
 
     // Copy constructor
     file_descriptor_sink(const file_descriptor_sink& other);
+
+    // Copy assignment
+    file_descriptor_sink& operator=(const file_descriptor_sink&) = default;
 
     // open overloads taking file descriptors
     void open(handle_type fd, file_descriptor_flags);

@@ -181,6 +181,9 @@ public:
     // Copy Constructor
     mapped_file_source(const mapped_file_source& other);
 
+    // Copy assignment
+    mapped_file_source& operator=(const mapped_file_source&) = default;
+
     //--------------Stream interface------------------------------------------//
 
     template<typename Path>
@@ -263,6 +266,9 @@ public:
 
     // Copy Constructor
     mapped_file(const mapped_file& other);
+
+    // Copy assignment
+    mapped_file& operator=(const mapped_file&) = default;
 
     //--------------Conversion to mapped_file_source (deprecated)-------------//
 
@@ -366,6 +372,9 @@ public:
 
     // Copy Constructor
     mapped_file_sink(const mapped_file_sink& other);
+
+    // Copy assignment
+    mapped_file_sink& operator=(const mapped_file_sink&) = default;
 
     // open overload taking a parameters object
     template<typename Path>
