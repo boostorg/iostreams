@@ -21,12 +21,13 @@ local NO_ZSTD = [ modules.peek : NO_ZSTD ] ;
 local LARGE_FILE_TEMP = [ modules.peek : LARGE_FILE_TEMP ] ;
 local LARGE_FILE_KEEP = [ modules.peek : LARGE_FILE_KEEP ] ;
 
+# Report warnings as errors only for this library, not for its dependencies.
 rule test-iostreams ( sources * : requirements * : target-name ? ) {
     return [
             run
                 $(sources)
-                /boost/test//boost_unit_test_framework/<link>static
-                /boost/filesystem//boost_filesystem/<link>static
+                /boost/test//boost_unit_test_framework/<link>static/<warnings-as-errors>off
+                /boost/filesystem//boost_filesystem/<link>static/<warnings-as-errors>off
             : # command
             : # input files
             : # build requirements
@@ -44,8 +45,8 @@ rule compile-fail-iostreams ( sources * : requirements * : target-name ? ) {
     return [
             compile-fail
                 $(sources)
-                /boost/test//boost_unit_test_framework/<link>static
-                /boost/filesystem//boost_filesystem/<link>static
+                /boost/test//boost_unit_test_framework/<link>static/<warnings-as-errors>off
+                /boost/filesystem//boost_filesystem/<link>static/<warnings-as-errors>off
             : # build requirements
                 <toolset>msvc:<define>_CRT_SECURE_NO_DEPRECATE
                 <toolset>msvc:<define>_SCL_SECURE_NO_DEPRECATE

@@ -41,5 +41,5 @@ if not "%FIRST_STD%" == "%LAST_STD%" set "CXXSTD=%FIRST_STD%,%LAST_STD%"
 
 if not "%CXXSTD%" == "" set CXXSTD=cxxstd=%CXXSTD%
 if not "%ADDRMD%" == "" set ADDRMD=address-model=%ADDRMD%
-b2 -j4 libs/%LIBRARY%/test toolset=%TOOLSET% %CXXSTD% %ADDRMD% variant=debug,release embed-manifest-via=linker
+b2 -j4 libs/%LIBRARY%/test toolset=%TOOLSET% %CXXSTD% %ADDRMD% variant=debug,release warnings-as-errors=on embed-manifest-via=linker
 exit /b %ERRORLEVEL%
