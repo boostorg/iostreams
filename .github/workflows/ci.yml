@@ -90,7 +90,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get -y install ${{matrix.install}} zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
+          sudo apt-get -y install ${{matrix.install}} zlib1g-dev libbz2-dev liblzma-dev libzstd-dev libbrotli-dev
 
       - name: Setup Boost
         run: |
@@ -335,7 +335,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
+          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev libbrotli-dev
 
       - name: Setup Boost
         run: |
@@ -381,7 +381,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
+          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev libbrotli-dev
 
       - name: Setup Boost
         run: |
@@ -582,7 +582,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev
+          sudo apt-get -y install zlib1g-dev libbz2-dev liblzma-dev libzstd-dev libbrotli-dev
 
       - name: Setup Boost
         run: |
