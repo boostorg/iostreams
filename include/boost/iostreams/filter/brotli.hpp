@@ -16,7 +16,8 @@
 # pragma once
 #endif
 
-#include <cassert>
+#include <cstddef>           // size_t.
+#include <cstdint>           // uint8_t, uint32_t.
 #include <iosfwd>            // streamsize.
 #include <memory>            // allocator, bad_alloc.
 #include <new>
@@ -34,7 +35,7 @@
 // Must come last.
 #ifdef BOOST_MSVC
 # pragma warning(push)
-# pragma warning(disable:4251 4231 4660)         // Dependencies not exported.
+# pragma warning(disable:4251 4275)         // Dependencies not exported.
 #endif
 #include <boost/config/abi_prefix.hpp>
 
@@ -67,20 +68,12 @@ BOOST_IOSTREAMS_DECL extern const int finish;
 BOOST_IOSTREAMS_DECL extern const int flush;
 BOOST_IOSTREAMS_DECL extern const int run;
 
-                    // Code for current OS
-
-                    // Null pointer constant.
-
-const int null                               = 0;
-
-                    // Default values
-
 } // End namespace brotli.
 
 //
 // Class name: brotli_params.
-// Description: Encapsulates the parameters passed to brotlidec_init
-//      to customize compression and decompression.
+// Description: Encapsulates the parameters used to customize compression.
+//      Decompression has no parameters; the level is ignored.
 //
 struct brotli_params {
 
@@ -95,8 +88,11 @@ struct brotli_params {
 // Class name: brotli_error.
 // Description: Subclass of std::ios::failure thrown to indicate
 //     brotli errors other than out-of-memory conditions.
+//     BOOST_SYMBOL_VISIBLE keeps the type info unique when the user's code is
+//     compiled with hidden visibility. Without it, the exception cannot be
+//     caught by type across a shared library boundary on x86-64 macOS.
 //
-class BOOST_IOSTREAMS_DECL brotli_error : public BOOST_IOSTREAMS_FAILURE {
+class BOOST_SYMBOL_VISIBLE BOOST_IOSTREAMS_DECL brotli_error : public BOOST_IOSTREAMS_FAILURE {
 public:
     explicit brotli_error(int error);
     int error() const { return error_; }
