@@ -149,10 +149,13 @@ void lzma_base::init_stream(bool compress)
     memset(s, 0, sizeof(*s));
 
 #ifndef BOOST_IOSTREAMS_LZMA_NO_MULTITHREADED
+    lzma_mt opt = lzma_mt();
+    opt.threads = threads_;
     // Disable timeouts so lzma_code() consumes all input or fills the output
     // buffer, as required by the SymmetricFilter contract.
-    const uint32_t timeout = 0;
-    const lzma_mt opt = { 0, threads_, 0, timeout, level_, NULL, LZMA_CHECK_CRC32 };
+    opt.timeout = 0;
+    opt.preset = level_;
+    opt.check = LZMA_CHECK_CRC32;
 #endif
 
     lzma_error::check BOOST_PREVENT_MACRO_SUBSTITUTION(
