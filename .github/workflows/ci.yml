@@ -324,7 +324,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macos-latest ]
-        shared: [ OFF, ON ]
 
     runs-on: ${{matrix.os}}
 
@@ -357,20 +356,26 @@ jobs:
           git submodule update --init tools/boostdep
           python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
 
-      - name: Use library with add_subdirectory
-        run: |
+      - name: Use library with add_subdirectory (static)
+        env:
+          SHARED: "OFF"
+        run: &posix-cmake-subdir-test |
           cd ../boost-root/libs/$LIBRARY/test/cmake_subdir_test
-          mkdir __build__ && cd __build__
-          cmake -DBUILD_SHARED_LIBS=${{matrix.shared}} ..
+          mkdir __build_${SHARED}__ && cd __build_${SHARED}__
+          cmake -DBUILD_SHARED_LIBS=$SHARED ..
           cmake --build .
           ctest --output-on-failure --no-tests=error
+
+      - name: Use library with add_subdirectory (shared)
+        env:
+          SHARED: "ON"
+        run: *posix-cmake-subdir-test
 
   posix-cmake-install:
     strategy:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macos-latest ]
-        shared: [ OFF, ON ]
 
     runs-on: ${{matrix.os}}
 
@@ -403,32 +408,37 @@ jobs:
           git submodule update --init tools/boostdep
           python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" $LIBRARY
 
-      - name: Configure
-        run: |
+      - name: Install (static)
+        env:
+          SHARED: "OFF"
+        run: &posix-cmake-install |
           cd ../boost-root
-          mkdir __build__ && cd __build__
-          cmake -DBOOST_INCLUDE_LIBRARIES=$LIBRARY -DCMAKE_INSTALL_PREFIX=~/.local -DBUILD_SHARED_LIBS=${{matrix.shared}} -DBoost_VERBOSE=ON ..
-
-      - name: Install
-        run: |
-          cd ../boost-root/__build__
+          mkdir __build_${SHARED}__ && cd __build_${SHARED}__
+          cmake -DBOOST_INCLUDE_LIBRARIES=$LIBRARY -DCMAKE_INSTALL_PREFIX=~/cmake-prefix-$SHARED -DBUILD_SHARED_LIBS=$SHARED -DBoost_VERBOSE=ON ..
           cmake --build . --target install
 
-      - name: Use the installed library
-        run: |
-          cd ../boost-root/libs/$LIBRARY/test/cmake_install_test && mkdir __build__ && cd __build__
-          cmake -DCMAKE_PREFIX_PATH=~/.local -DBoost_VERBOSE=ON ..
+      - name: Use the installed library (static)
+        env:
+          SHARED: "OFF"
+        run: &posix-cmake-install-test |
+          cd ../boost-root/libs/$LIBRARY/test/cmake_install_test
+          mkdir __build_${SHARED}__ && cd __build_${SHARED}__
+          cmake -DCMAKE_PREFIX_PATH=~/cmake-prefix-$SHARED -DBoost_VERBOSE=ON ..
           cmake --build .
           ctest --output-on-failure --no-tests=error
 
-  windows-cmake-subdir:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ windows-latest ]
-        shared: [ OFF, ON ]
+      - name: Install (shared)
+        env:
+          SHARED: "ON"
+        run: *posix-cmake-install
 
-    runs-on: ${{matrix.os}}
+      - name: Use the installed library (shared)
+        env:
+          SHARED: "ON"
+        run: *posix-cmake-install-test
+
+  windows-cmake-subdir:
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -453,30 +463,40 @@ jobs:
           git submodule update --init tools/boostdep
           python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
 
-      - name: Use library with add_subdirectory (Debug)
+      - name: Use library with add_subdirectory (static, Debug)
         shell: cmd
-        run: |
+        env:
+          SHARED: "OFF"
+        run: &windows-cmake-subdir-debug |
           cd ../boost-root/libs/%LIBRARY%/test/cmake_subdir_test
-          mkdir __build__ && cd __build__
-          cmake -DBUILD_SHARED_LIBS=${{matrix.shared}} ..
+          mkdir __build_%SHARED%__ && cd __build_%SHARED%__
+          cmake -DBUILD_SHARED_LIBS=%SHARED% ..
           cmake --build . --config Debug
           ctest --output-on-failure --no-tests=error -C Debug
 
-      - name: Use library with add_subdirectory (Release)
+      - name: Use library with add_subdirectory (static, Release)
         shell: cmd
-        run: |
-          cd ../boost-root/libs/%LIBRARY%/test/cmake_subdir_test/__build__
+        env:
+          SHARED: "OFF"
+        run: &windows-cmake-subdir-release |
+          cd ../boost-root/libs/%LIBRARY%/test/cmake_subdir_test/__build_%SHARED%__
           cmake --build . --config Release
           ctest --output-on-failure --no-tests=error -C Release
+
+      - name: Use library with add_subdirectory (shared, Debug)
+        shell: cmd
+        env:
+          SHARED: "ON"
+        run: *windows-cmake-subdir-debug
+
+      - name: Use library with add_subdirectory (shared, Release)
+        shell: cmd
+        env:
+          SHARED: "ON"
+        run: *windows-cmake-subdir-release
 
   windows-cmake-install:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ windows-latest ]
-        shared: [ OFF, ON ]
-
-    runs-on: ${{matrix.os}}
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -501,41 +521,56 @@ jobs:
           git submodule update --init tools/boostdep
           python tools/boostdep/depinst/depinst.py --git_args "--jobs 4" %LIBRARY%
 
-      - name: Configure
+      - name: Install (static)
         shell: cmd
-        run: |
+        env:
+          SHARED: "OFF"
+        run: &windows-cmake-install |
           cd ../boost-root
-          mkdir __build__ && cd __build__
-          cmake -DBOOST_INCLUDE_LIBRARIES=%LIBRARY% -DCMAKE_INSTALL_PREFIX=C:/cmake-prefix -DBUILD_SHARED_LIBS=${{matrix.shared}} ..
+          mkdir __build_%SHARED%__ && cd __build_%SHARED%__
+          cmake -DBOOST_INCLUDE_LIBRARIES=%LIBRARY% -DCMAKE_INSTALL_PREFIX=C:/cmake-prefix-%SHARED% -DBUILD_SHARED_LIBS=%SHARED% .. || exit /b 1
+          cmake --build . --target install --config Debug || exit /b 1
+          cmake --build . --target install --config Release || exit /b 1
 
-      - name: Install (Debug)
+      - name: Use the installed library (static, Debug)
         shell: cmd
-        run: |
-          cd ../boost-root/__build__
-          cmake --build . --target install --config Debug
-
-      - name: Install (Release)
-        shell: cmd
-        run: |
-          cd ../boost-root/__build__
-          cmake --build . --target install --config Release
-
-      - name: Use the installed library (Debug)
-        shell: cmd
-        run: |
-          cd ../boost-root/libs/%LIBRARY%/test/cmake_install_test && mkdir __build__ && cd __build__
-          cmake -DCMAKE_INSTALL_PREFIX=C:/cmake-prefix ..
+        env:
+          SHARED: "OFF"
+        run: &windows-cmake-install-debug |
+          cd ../boost-root/libs/%LIBRARY%/test/cmake_install_test
+          mkdir __build_%SHARED%__ && cd __build_%SHARED%__
+          cmake -DCMAKE_INSTALL_PREFIX=C:/cmake-prefix-%SHARED% ..
           cmake --build . --config Debug
-          PATH C:\cmake-prefix\bin;%PATH%
+          PATH C:\cmake-prefix-%SHARED%\bin;%PATH%
           ctest --output-on-failure --no-tests=error -C Debug
 
-      - name: Use the installed library (Release)
+      - name: Use the installed library (static, Release)
         shell: cmd
-        run: |
-          cd ../boost-root/libs/%LIBRARY%/test/cmake_install_test/__build__
+        env:
+          SHARED: "OFF"
+        run: &windows-cmake-install-release |
+          cd ../boost-root/libs/%LIBRARY%/test/cmake_install_test/__build_%SHARED%__
           cmake --build . --config Release
-          PATH C:\cmake-prefix\bin;%PATH%
+          PATH C:\cmake-prefix-%SHARED%\bin;%PATH%
           ctest --output-on-failure --no-tests=error -C Release
+
+      - name: Install (shared)
+        shell: cmd
+        env:
+          SHARED: "ON"
+        run: *windows-cmake-install
+
+      - name: Use the installed library (shared, Debug)
+        shell: cmd
+        env:
+          SHARED: "ON"
+        run: *windows-cmake-install-debug
+
+      - name: Use the installed library (shared, Release)
+        shell: cmd
+        env:
+          SHARED: "ON"
+        run: *windows-cmake-install-release
 
   posix-b2-install:
     strategy:
