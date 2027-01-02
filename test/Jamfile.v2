@@ -192,6 +192,5 @@ rule compile-fail-iostreams ( sources * : requirements * : target-name ? ) {
                              [ check-target-builds ../build//has_brotli : : <build>no ] ] ;
       }
 
-
     test-suite "iostreams" : $(all-tests) ;
 
