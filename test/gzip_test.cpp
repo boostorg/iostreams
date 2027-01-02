@@ -35,10 +35,6 @@ template<class T> struct basic_test_alloc: std::allocator<T>
     {
     }
 
-    basic_test_alloc( basic_test_alloc const& /*other*/ )
-    {
-    }
-
     template<class U>
     basic_test_alloc( basic_test_alloc<U> const & /*other*/ )
     {
@@ -186,7 +182,7 @@ void header_test()
 
 void mtime_test()
 {
-    const boost::uint32_t timestamps[] = {
+    const boost::uintmax_t timestamps[] = {
         0, 0x4ef39c22, 0x7fffffff, 0x80000000u, 0x80000001u, 0xffffffffu
     };
     for (size_t i = 0; i < sizeof(timestamps) / sizeof(timestamps[0]); ++i) {
@@ -195,19 +191,19 @@ void mtime_test()
                 (std::numeric_limits<std::time_t>::max)()))
             continue;
 
-        const char header_bytes[] = {
-            static_cast<char>(gzip::magic::id1),
-            static_cast<char>(gzip::magic::id2),
+        const unsigned char header_bytes[] = {
+            gzip::magic::id1,
+            gzip::magic::id2,
             gzip::method::deflate, 0,
-            static_cast<char>(timestamps[i]),
-            static_cast<char>(timestamps[i] >> 8),
-            static_cast<char>(timestamps[i] >> 16),
-            static_cast<char>(timestamps[i] >> 24),
+            static_cast<unsigned char>(timestamps[i]),
+            static_cast<unsigned char>(timestamps[i] >> 8),
+            static_cast<unsigned char>(timestamps[i] >> 16),
+            static_cast<unsigned char>(timestamps[i] >> 24),
             0, gzip::os_unix
         };
         boost::iostreams::detail::gzip_header hdr;
         for (size_t j = 0; j < sizeof(header_bytes); ++j)
-            hdr.process(header_bytes[j]);
+            hdr.process(static_cast<char>(header_bytes[j]));
 
         BOOST_REQUIRE(hdr.done());
         BOOST_CHECK_EQUAL(static_cast<std::time_t>(timestamps[i]), hdr.mtime());

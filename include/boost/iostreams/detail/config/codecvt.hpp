@@ -40,17 +40,6 @@
 # define BOOST_IOSTREAMS_NO_CODECVT_CTOR_FROM_SIZE_T
 #endif
 
-//------------------Normalize codecvt::length---------------------------------//
-
-#if !defined(__MSL_CPP__) && !defined(__LIBCOMO__) && !defined(__clang__) && \
-    (!defined(BOOST_RWSTD_VER) || BOOST_RWSTD_VER < 0x04010300) && \
-    (!defined(__MACH__) || !defined(__INTEL_COMPILER))
-    /**/
-# define BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER const
-#else
-# define BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER
-#endif
-
 //------------------Check for codecvt::max_length-----------------------------//
 
 #if BOOST_WORKAROUND(_STLPORT_VERSION, < 0x461)

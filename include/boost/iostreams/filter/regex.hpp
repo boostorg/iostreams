@@ -51,7 +51,7 @@ public:
         : re_(re), replace_(simple_formatter(fmt, fmt_flags)), flags_(flags) { }
 private:
     typedef typename base_type::vector_type       vector_type;
-    void do_filter(const vector_type& src, vector_type& dest)
+    void do_filter(const vector_type& src, vector_type& dest) override
         {
             typedef regex_iterator<const Ch*, Ch, Tr> iterator;
             if (src.empty())

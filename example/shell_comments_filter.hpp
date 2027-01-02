@@ -27,7 +27,7 @@ public:
         : comment_char_(comment_char)
         { }
 private:
-    void do_filter()
+    void do_filter() override
     {
         bool  skip = false;
         int   c;

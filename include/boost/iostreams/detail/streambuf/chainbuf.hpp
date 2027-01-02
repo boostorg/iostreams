@@ -51,24 +51,24 @@ public:
 protected:
     typedef linked_streambuf<char_type, traits_type>         delegate_type;
     chainbuf() { client_type::set_chain(&chain_); }
-    int_type underflow() 
+    int_type underflow() override 
         { sentry t(this); return translate(delegate().underflow()); }
-    int_type pbackfail(int_type c)
+    int_type pbackfail(int_type c) override
         { sentry t(this); return translate(delegate().pbackfail(c)); }
-    std::streamsize xsgetn(char_type* s, std::streamsize n)
+    std::streamsize xsgetn(char_type* s, std::streamsize n) override
         { sentry t(this); return delegate().xsgetn(s, n); }
-    int_type overflow(int_type c)
+    int_type overflow(int_type c) override
         { sentry t(this); return translate(delegate().overflow(c)); }
-    std::streamsize xsputn(const char_type* s, std::streamsize n)
+    std::streamsize xsputn(const char_type* s, std::streamsize n) override
         { sentry t(this); return delegate().xsputn(s, n); }
-    int sync() { sentry t(this); return delegate().sync(); }
+    int sync() override { sentry t(this); return delegate().sync(); }
     pos_type seekoff( off_type off, BOOST_IOS::seekdir way,
                       BOOST_IOS::openmode which =
-                          BOOST_IOS::in | BOOST_IOS::out )
+                          BOOST_IOS::in | BOOST_IOS::out ) override
         { sentry t(this); return delegate().seekoff(off, way, which); }
     pos_type seekpos( pos_type sp,
                       BOOST_IOS::openmode which =
-                          BOOST_IOS::in | BOOST_IOS::out )
+                          BOOST_IOS::in | BOOST_IOS::out ) override
         { sentry t(this); return delegate().seekpos(sp, which); }
 protected:
     typedef BOOST_IOSTREAMS_BASIC_STREAMBUF(

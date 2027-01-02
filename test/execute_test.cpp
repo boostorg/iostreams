@@ -40,7 +40,6 @@ public:
         return r_; 
     }
 private:
-    operation& operator=(const operation&);
     Result  r_;
     bool&   executed_;  
 };
@@ -53,7 +52,6 @@ public:
     explicit operation(bool& executed) : executed_(executed) { }
     void operator()() const { executed_ = true; }
 private:
-    operation& operator=(const operation&);
     bool& executed_; 
 };
 
@@ -73,7 +71,6 @@ public:
         throw error<Code>(); 
     }
 private:
-    thrower& operator=(const thrower&);
     bool& executed_; 
 };
 
@@ -101,7 +98,6 @@ public:
         }
     }
 private:
-    foreach_func& operator=(const foreach_func&);
     int&  count_; // Number of times operator() has been called
 };
 

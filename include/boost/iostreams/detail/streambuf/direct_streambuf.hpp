@@ -60,9 +60,9 @@ public: // stream needs access.
               std::streamsize pback_size);
     bool is_open() const;
     void close();
-    bool auto_close() const { return auto_close_; }
-    void set_auto_close(bool close) { auto_close_ = close; }
-    bool strict_sync() { return true; }
+    bool auto_close() const override { return auto_close_; }
+    void set_auto_close(bool close) override { auto_close_ = close; }
+    bool strict_sync() override { return true; }
 
     // Declared in linked_streambuf.
     T* component() { return storage_.get(); }
@@ -73,20 +73,20 @@ protected:
     //--------------Virtual functions-----------------------------------------//
 
     // Declared in linked_streambuf.
-    void close_impl(BOOST_IOS::openmode m);
-    const boost::core::typeinfo& component_type() const { return BOOST_CORE_TYPEID(T); }
-    void* component_impl() { return component(); } 
+    void close_impl(BOOST_IOS::openmode m) override;
+    const boost::core::typeinfo& component_type() const override { return BOOST_CORE_TYPEID(T); }
+    void* component_impl() override { return component(); } 
 #ifdef BOOST_IOSTREAMS_NO_STREAM_TEMPLATES
     public:
 #endif
 
     // Declared in basic_streambuf.
-    int_type underflow();
-    int_type pbackfail(int_type c);
-    int_type overflow(int_type c);
+    int_type underflow() override;
+    int_type pbackfail(int_type c) override;
+    int_type overflow(int_type c) override;
     pos_type seekoff( off_type off, BOOST_IOS::seekdir way,
-                      BOOST_IOS::openmode which );
-    pos_type seekpos(pos_type sp, BOOST_IOS::openmode which);
+                      BOOST_IOS::openmode which ) override;
+    pos_type seekpos(pos_type sp, BOOST_IOS::openmode which) override;
 private:
     pos_type seek_impl( stream_offset off, BOOST_IOS::seekdir way,
                         BOOST_IOS::openmode which );

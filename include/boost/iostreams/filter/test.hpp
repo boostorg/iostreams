@@ -74,7 +74,7 @@ public:
         streamsize avail = 
             (std::min) (n, static_cast<streamsize>(data_.size() - pos_));
         streamsize amt = (std::min) (rand(inc_), avail);
-        if (amt)
+        if (amt > 0)
             memcpy(s, data_.c_str() + pos_, static_cast<size_t>(amt));
         pos_ += amt;
         return amt;
@@ -102,11 +102,11 @@ public:
     std::streamsize write(const char* s, std::streamsize n)
     {
         std::streamsize amt = (std::min) (rand(inc_), n);
-        dest_.insert(dest_.end(), s, s + amt);
+        if (amt > 0)
+            dest_.append(s, static_cast<std::string::size_type>(amt));
         return amt;
     }
 private:
-    non_blocking_sink& operator=(const non_blocking_sink&);
     std::string&     dest_;
     std::streamsize  inc_;
 };

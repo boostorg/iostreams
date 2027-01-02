@@ -181,6 +181,9 @@ public:
     // Copy Constructor
     mapped_file_source(const mapped_file_source& other);
 
+    // Copy assignment
+    mapped_file_source& operator=(const mapped_file_source&) = default;
+
     //--------------Stream interface------------------------------------------//
 
     template<typename Path>
@@ -264,6 +267,9 @@ public:
     // Copy Constructor
     mapped_file(const mapped_file& other);
 
+    // Copy assignment
+    mapped_file& operator=(const mapped_file&) = default;
+
     //--------------Conversion to mapped_file_source (deprecated)-------------//
 
     operator mapped_file_source&() { return delegate_; }
@@ -300,7 +306,8 @@ public:
     //--------------Container interface---------------------------------------//
 
     size_type size() const { return delegate_.size(); }
-    char* data() const;
+    char* data() const
+    { return (flags() != readonly) ? const_cast<char*>(delegate_.data()) : 0; }
     const char* const_data() const { return delegate_.data(); }
     iterator begin() const { return data(); }
     const_iterator const_begin() const { return const_data(); }
@@ -366,6 +373,9 @@ public:
 
     // Copy Constructor
     mapped_file_sink(const mapped_file_sink& other);
+
+    // Copy assignment
+    mapped_file_sink& operator=(const mapped_file_sink&) = default;
 
     // open overload taking a parameters object
     template<typename Path>
@@ -460,9 +470,6 @@ void mapped_file::open(
     p.offset = offset;
     open(p);
 }
-
-inline char* mapped_file::data() const 
-{ return (flags() != readonly) ? const_cast<char*>(delegate_.data()) : 0; }
 
 inline mapped_file::iterator mapped_file::end() const 
 { return (flags() != readonly) ? data() + size() : 0; }

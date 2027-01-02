@@ -63,7 +63,7 @@ private:
     };
 
     virtual void do_filter() = 0;
-    virtual void do_filter(const vector_type& src, vector_type& dest)
+    void do_filter(const vector_type& src, vector_type& dest) override
     {
         stream_buffer< basic_array_source<Ch> >
                           srcbuf(&src[0], &src[0] + src.size());

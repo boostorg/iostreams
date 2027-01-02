@@ -24,6 +24,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 
 #include <boost/detail/workaround.hpp>
 #include "./utf8_codecvt_facet.hpp"
@@ -178,7 +179,7 @@ std::codecvt_base::result utf8_codecvt_facet_wchar_t::do_out(
 // How many char objects can I process to get <= max_limit
 // wchar_t objects?
 int utf8_codecvt_facet_wchar_t::do_length(
-    BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER std::mbstate_t &,
+    std::mbstate_t &,
     const char * from,
     const char * from_end, 
     std::size_t max_limit
@@ -212,50 +213,29 @@ unsigned int utf8_codecvt_facet_wchar_t::get_octet_count(
     else return 6;
 }
 
-namespace {
-template<std::size_t s>
-int get_cont_octet_out_count_impl(wchar_t word){
-    if (word < 0x80) {
-        return 0;
-    }
-    if (word < 0x800) {
-        return 1;
-    }
-    return 2;
-}
-
-// note the following code will generate on some platforms where
-// wchar_t is defined as UCS2.  The warnings are superfluous as
-// the specialization is never instantitiated with such compilers.
-template<>
-int get_cont_octet_out_count_impl<4>(wchar_t word)
-{
-    if (word < 0x80) {
-        return 0;
-    }
-    if (word < 0x800) {
-        return 1;
-    }
-    if (word < 0x10000) {
-        return 2;
-    }
-    if (word < 0x200000) {
-        return 3;
-    }
-    if (word < 0x4000000) {
-        return 4;
-    }
-    return 5;
-}
-
-} // namespace anonymous
-
 // How many "continuing octets" will be needed for this word
 // ==   total octets - 1.
 int utf8_codecvt_facet_wchar_t::get_cont_octet_out_count(
     wchar_t word
 ) const {
-    return get_cont_octet_out_count_impl<sizeof(wchar_t)>(word);
+    // Use a type that can represent all limits, even if wchar_t has 16 bits.
+    const std::uint32_t value = word;
+    if (value < 0x80) {
+        return 0;
+    }
+    if (value < 0x800) {
+        return 1;
+    }
+    if (value < 0x10000) {
+        return 2;
+    }
+    if (value < 0x200000) {
+        return 3;
+    }
+    if (value < 0x4000000) {
+        return 4;
+    }
+    return 5;
 }
 
 #if 0 // not used?
@@ -325,7 +305,6 @@ std::codecvt_base::result utf8_codecvt_facet_char::do_out(
 int utf8_codecvt_facet_char::do_length(
     // it seems that the standard doesn't use const so these librarires
     // would be in error
-    BOOST_IOSTREAMS_CODECVT_CV_QUALIFIER
     utf8_codecvt_facet_wchar_t::mbstate_t & initial_state,
     const char * from_next,
     const char * from_end, 

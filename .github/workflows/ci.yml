@@ -132,7 +132,7 @@ jobs:
       - name: Run tests
         run: |
           cd ../boost-root
-          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=$CXXSTD variant=debug,release
+          ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) libs/$LIBRARY/test toolset=${{matrix.toolset}} cxxstd=$CXXSTD variant=debug,release warnings=extra warnings-as-errors=on
 
   # Compilers between the oldest and newest GCC and Clang. Run them only for
   # master, pull requests to it, and manual runs.
@@ -317,7 +317,7 @@ jobs:
         shell: cmd
         run: |
           cd ../boost-root
-          b2 -j%NUMBER_OF_PROCESSORS% libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=%CXXSTD% address-model=${{matrix.addrmd}} variant=debug,release embed-manifest-via=linker
+          b2 -j%NUMBER_OF_PROCESSORS% libs/%LIBRARY%/test toolset=${{matrix.toolset}} cxxstd=%CXXSTD% address-model=${{matrix.addrmd}} variant=debug,release warnings=extra warnings-as-errors=on embed-manifest-via=linker
 
   posix-cmake-subdir:
     strategy:

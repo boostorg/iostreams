@@ -26,6 +26,7 @@ struct to_char {
 struct proxy_char_ref {
     char* p;
     proxy_char_ref(char* p) : p(p) {}
+    proxy_char_ref(const proxy_char_ref&) = default;
     operator char() const { return *p; }
     proxy_char_ref& operator=(char c) { *p = c; return *this; }
     proxy_char_ref& operator=(const proxy_char_ref& other) { *p = *other.p; return *this; }
@@ -76,7 +77,7 @@ void forward_range_test()
             buffer_size
         );
         string output((istreambuf_iterator<char>(in)), istreambuf_iterator<char>());
-        BOOST_CHECK_EQUAL(output.size(), large_size);
+        BOOST_CHECK_EQUAL(output.size(), input.size());
         BOOST_CHECK(output == string(large_size, 'A'));
     }
 
@@ -106,7 +107,7 @@ void forward_range_test()
             buffer_size
         );
         string output((istreambuf_iterator<char>(in)), istreambuf_iterator<char>());
-        BOOST_CHECK_EQUAL(output.size(), 100);
+        BOOST_CHECK_EQUAL(output.size(), 100u);
         BOOST_CHECK(output == string(100, 'C'));
     }
 
@@ -121,7 +122,7 @@ void forward_range_test()
             buffer_size
         );
         string output((istreambuf_iterator<char>(in)), istreambuf_iterator<char>());
-        BOOST_CHECK_EQUAL(output.size(), 0);
+        BOOST_CHECK_EQUAL(output.size(), 0u);
     }
 
     // 5. Direct multi-buffer reading with in.read() exceeding buffer size
