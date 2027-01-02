@@ -44,55 +44,74 @@ boost_iostreams_option(BOOST_IOSTREAMS_ENABLE_BZIP2 "Boost.Iostreams: Enable BZi
 boost_iostreams_option(BOOST_IOSTREAMS_ENABLE_LZMA "Boost.Iostreams: Enable LZMA support" LibLZMA "" LIBLZMA_FOUND LibLZMA::LibLZMA src/lzma.cpp)
 boost_iostreams_option(BOOST_IOSTREAMS_ENABLE_ZSTD "Boost.Iostreams: Enable Zstd support" zstd "1.0" zstd_FOUND ${BOOST_IOSTREAMS_ZSTD_TARGET} src/zstd.cpp)
 
-# Brotli installs no CMake package configuration file upstream -- only
-# pkg-config .pc files -- so BOOST_IOSTREAMS_ENABLE_BROTLI cannot go through
-# boost_iostreams_option().  The block below mirrors its semantics: the option
-# defaults to ON only when both libraries are found, forcing it ON without them
-# is a hard error, and src/brotli.cpp is compiled only when the option is set.
+# Brotli installs no CMake package configuration file upstream, only pkg-config
+# files, so BOOST_IOSTREAMS_ENABLE_BROTLI cannot go through
+# boost_iostreams_option(). The code below follows the same rules: the option
+# defaults to ON only if Brotli is found, and it is an error to enable it if
+# Brotli is not found.
 
-set(BOOST_IOSTREAMS_BROTLI_ENC_TARGET "unofficial::brotli::brotlienc" CACHE STRING
-  "Target name for the Brotli encoder")
-set(BOOST_IOSTREAMS_BROTLI_DEC_TARGET "unofficial::brotli::brotlidec" CACHE STRING
-  "Target name for the Brotli decoder")
+set(BOOST_IOSTREAMS_BROTLI_ENC_TARGET "unofficial::brotli::brotlienc" CACHE STRING "Target name for the Brotli encoder")
+set(BOOST_IOSTREAMS_BROTLI_DEC_TARGET "unofficial::brotli::brotlidec" CACHE STRING "Target name for the Brotli decoder")
 
-find_package(unofficial-brotli QUIET)
+set(_brotli_libraries "")
+set(_brotli_include_dirs "")
+set(_brotli_default OFF)
 
-if(NOT (TARGET ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET} AND
-        TARGET ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET}))
+find_package(unofficial-brotli CONFIG QUIET) # vcpkg
+
+if(TARGET ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET} AND TARGET ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET})
+
+  set(_brotli_libraries ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET} ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET})
+
+  # An installed static library refers to these targets, but BoostInstall.cmake
+  # does not generate a find_dependency() call for them. find_package(Boost)
+  # would then fail for all users of the installation, so that combination has
+  # to be enabled explicitly.
+  if(BUILD_SHARED_LIBS)
+    set(_brotli_default ON)
+  endif()
+
+else()
 
   find_package(PkgConfig QUIET)
 
   if(PkgConfig_FOUND)
-    pkg_check_modules(BROTLIENC QUIET IMPORTED_TARGET libbrotlienc)
-    pkg_check_modules(BROTLIDEC QUIET IMPORTED_TARGET libbrotlidec)
-    if(TARGET PkgConfig::BROTLIENC AND TARGET PkgConfig::BROTLIDEC)
-      set(BOOST_IOSTREAMS_BROTLI_ENC_TARGET PkgConfig::BROTLIENC)
-      set(BOOST_IOSTREAMS_BROTLI_DEC_TARGET PkgConfig::BROTLIDEC)
+
+    # libbrotlicommon is only a private dependency of the other two modules, but
+    # it must be linked explicitly if Brotli is a static library.
+    pkg_check_modules(BOOST_IOSTREAMS_BROTLI QUIET libbrotlienc libbrotlidec libbrotlicommon)
+
+    if(BOOST_IOSTREAMS_BROTLI_FOUND)
+
+      # Use the library paths instead of an imported PkgConfig:: target. Such a
+      # target does not exist in projects that use an installed static library.
+      set(_brotli_libraries ${BOOST_IOSTREAMS_BROTLI_LINK_LIBRARIES})
+      set(_brotli_include_dirs ${BOOST_IOSTREAMS_BROTLI_INCLUDE_DIRS})
+      set(_brotli_default ON)
+
     endif()
+
   endif()
 
 endif()
 
-if(TARGET ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET} AND
-   TARGET ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET})
-  option(BOOST_IOSTREAMS_ENABLE_BROTLI "Boost.Iostreams: Enable Brotli support" ON)
-else()
-  option(BOOST_IOSTREAMS_ENABLE_BROTLI "Boost.Iostreams: Enable Brotli support" OFF)
-endif()
+option(BOOST_IOSTREAMS_ENABLE_BROTLI "Boost.Iostreams: Enable Brotli support" ${_brotli_default})
 
 if(BOOST_IOSTREAMS_ENABLE_BROTLI)
 
-  if(NOT (TARGET ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET} AND
-          TARGET ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET}))
+  if(NOT _brotli_libraries)
     message(FATAL_ERROR "Boost.Iostreams: BOOST_IOSTREAMS_ENABLE_BROTLI is ON, but Brotli was not found")
   endif()
 
   target_sources(boost_iostreams PRIVATE src/brotli.cpp)
-  target_link_libraries(boost_iostreams PRIVATE
-    ${BOOST_IOSTREAMS_BROTLI_ENC_TARGET}
-    ${BOOST_IOSTREAMS_BROTLI_DEC_TARGET})
+  target_include_directories(boost_iostreams SYSTEM PRIVATE ${_brotli_include_dirs})
+  target_link_libraries(boost_iostreams PRIVATE ${_brotli_libraries})
 
 endif()
+
+unset(_brotli_libraries)
+unset(_brotli_include_dirs)
+unset(_brotli_default)
 
 include(CheckCXXSourceCompiles)
 
