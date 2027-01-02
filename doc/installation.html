@@ -34,7 +34,7 @@
         name="gailly" href="bibliography.html#gailly">[Gailly]</a>),
       libbz2 (<a class="bib_ref" name="seward" href="bibliography.html#seward">[Seward]</a>),
       libzstd (<a class="bib_ref" name="seward" href="bibliography.html#Zstandard">[Zstandard]</a>),
-      libbrotlienc/libbrotlidec (<a class="bib_ref" name="alakuijala" href="bibliography.html#Brotli">[Brotli]</a>),
+      libbrotlienc, libbrotlidec and libbrotlicommon (<a class="bib_ref" name="alakuijala" href="bibliography.html#Brotli">[Brotli]</a>),
       and liblzma (<a class="bib_ref" name="collin" href="bibliography.html#collin">[Collin]</a>).
       Note that liblzma refers to the version from xz-utils which is the version available in
       for example Linux distributions, not the liblzma from the LZMA SDK from 7zip.
@@ -104,7 +104,7 @@
         <tr>
           <td><a href="../../../boost/iostreams/filter/brotli.hpp"><code>boost/iostreams/filter/brotli.hpp</code></a></td>
           <td><a href="../../../libs/iostreams/src/brotli.cpp"><code>brotli.cpp</code></a></td>
-          <td style="padding-left:1.5em">libbrotlienc, libbrotlidec</td>
+          <td style="padding-left:1.5em">libbrotlienc, libbrotlidec, libbrotlicommon</td>
         </tr>
       </tbody>
     </table>
@@ -118,7 +118,7 @@
       have two choices. You can setup the zlib, bzip2, zstd, brotli and/or LZMA toolsets in Boost
       Build in a jamfile, preferably user-config.jam, as documented in <a target="_top"
         href="../../../tools/build/doc/html/bbv2/reference/tools.html#bbv2.reference.tools.libraries.zlib">Boost.Build</a>.
-      Note that building from source is not supported for LZMA.
+      Note that building from source is not supported for LZMA, zstd and brotli.
       Alternatively you can let iostreams setup the zlib, bzip2, zstd, brotli and/or LZMA toolsets
       for you using default values. The former is preferred, especially if your
       zlib and/or bzip2 installations cannot be found by the iostreams setup.</p>
