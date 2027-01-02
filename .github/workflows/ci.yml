@@ -547,31 +547,15 @@ jobs:
             bopts: install
 
           - os: ubuntu-latest
-            bopts: install
-            copts: -DBoost_USE_STATIC_LIBS=ON
-
-          - os: ubuntu-latest
-            bopts: stage
-            copts: -DUSE_STAGED_BOOST=ON
-
-          - os: ubuntu-latest
-            bopts: stage
-            copts: -DUSE_STAGED_BOOST=ON -DBoost_USE_STATIC_LIBS=ON
-
-          - os: macos-latest
-            bopts: install
-
-          - os: macos-latest
-            bopts: install
-            copts: -DBoost_USE_STATIC_LIBS=ON
-
-          - os: macos-latest
             bopts: stage
             copts: -DUSE_STAGED_BOOST=ON
 
           - os: macos-latest
+            bopts: install
+
+          - os: macos-latest
             bopts: stage
-            copts: -DUSE_STAGED_BOOST=ON -DBoost_USE_STATIC_LIBS=ON
+            copts: -DUSE_STAGED_BOOST=ON
 
     runs-on: ${{matrix.os}}
 
@@ -606,16 +590,28 @@ jobs:
           ./bootstrap.sh
           ./b2 -d0 headers
 
-      - name: Run tests
+      # This builds both the shared and the static libraries.
+      - name: Build libraries
         run: |
           cd ../boost-root
           ./b2 -d0 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) --prefix=$HOME/.local --with-headers ${{matrix.bopts}}
           ./b2 -j$(nproc 2>/dev/null || sysctl -n hw.ncpu) --prefix=$HOME/.local --with-iostreams ${{matrix.bopts}}
-          cd libs/iostreams/test/b2_install_test
-          mkdir __build__ && cd __build__
+
+      - name: Use the shared libraries
+        run: |
+          cd ../boost-root/libs/iostreams/test/b2_install_test
+          mkdir __build_shared__ && cd __build_shared__
           cmake -DCMAKE_PREFIX_PATH=~/.local -DBoost_VERBOSE=ON ${{matrix.copts}} ..
           VERBOSE=1 cmake --build .
           export LD_LIBRARY_PATH=$HOME/.local/lib:$GITHUB_WORKSPACE/../boost-root/stage/lib:$LD_LIBRARY_PATH
+          cmake --build . --target check
+
+      - name: Use the static libraries
+        run: |
+          cd ../boost-root/libs/iostreams/test/b2_install_test
+          mkdir __build_static__ && cd __build_static__
+          cmake -DCMAKE_PREFIX_PATH=~/.local -DBoost_VERBOSE=ON ${{matrix.copts}} -DBoost_USE_STATIC_LIBS=ON ..
+          VERBOSE=1 cmake --build .
           cmake --build . --target check
 
   windows-b2-install:
