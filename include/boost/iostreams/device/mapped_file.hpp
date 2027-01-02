@@ -306,7 +306,8 @@ public:
     //--------------Container interface---------------------------------------//
 
     size_type size() const { return delegate_.size(); }
-    char* data() const;
+    char* data() const
+    { return (flags() != readonly) ? const_cast<char*>(delegate_.data()) : 0; }
     const char* const_data() const { return delegate_.data(); }
     iterator begin() const { return data(); }
     const_iterator const_begin() const { return const_data(); }
@@ -469,9 +470,6 @@ void mapped_file::open(
     p.offset = offset;
     open(p);
 }
-
-inline char* mapped_file::data() const 
-{ return (flags() != readonly) ? const_cast<char*>(delegate_.data()) : 0; }
 
 inline mapped_file::iterator mapped_file::end() const 
 { return (flags() != readonly) ? data() + size() : 0; }
